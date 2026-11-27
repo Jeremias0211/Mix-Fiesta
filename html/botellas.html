@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Packs y Promos - Mix Fiesta</title>
+    <link rel="stylesheet" href="../css/login_index.css">
+
+</head>
+<body>
+    <header class="navbar">
+
+        <div class="navbar-container">
+
+            <div class="navbar-logo">
+                <h2>🍹 </h2>
+            </div>
+
+            <ul class="navbar-menu">
+                <li>
+                    <a href="inicio.html" class="navbar-link">
+                        inicio
+                    </a>
+                </li>
+
+                <li>
+                    <a href="botellas.html" class="navbar-link">
+                        Packs y Promos
+                    </a>
+                </li>
+
+                <li>
+                    <a href="reservas.html" class="navbar-link">
+                        Reservar
+                    </a>
+                </li>
+
+                <li>
+                    <a href="bartender.html" class="navbar-link">
+                        Bartenders
+                    </a>
+                </li>
+
+                <li>
+                    <a href="../php/logout.php" class="navbar-link cerrar-sesion">
+                        Cerrar Sesión
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+    </header>
+    <main class="main-container">
+        <section>
+            <h1 class="section-title">
+                🍾 Packs para tu evento
+            </h1>
+
+            <div class="drinks-list" id="lista-packs">
+                <p>Cargando...</p>
+            </div>
+
+        </section>
+        <section id="productos" style="margin-top: 4rem;">
+
+            <h1 class="section-title">
+                🎉 Promos
+            </h1>
+
+            <div class="drinks-list" id="lista-promos">
+                <p>Cargando...</p>
+            </div>
+
+        </section>
+    </main>
+    <footer class="footer">
+        <p>© 2026 CallaMucho - Todos los derechos reservados.</p>
+    </footer>
+    <script src="../js/api.js"></script>
+    <script src="../js/packs.js"></script>
+    <script>
+        protegerPagina().then(usuario => {
+            if (!usuario) return;
+            cargarPacks(document.getElementById('lista-packs'), { tipo: 'pack' });
+            cargarPacks(document.getElementById('lista-promos'), { tipo: 'promo' });
+        });
+    </script>
+</body>
+</html>

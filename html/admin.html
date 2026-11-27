@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Mix Fiesta</title>
+    <link rel="stylesheet" href="../css/login_index.css">
+    <style>
+        .admin-container { max-width: 1300px; margin: 0 auto; padding: 50px 25px; }
+        .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+        .tab { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:#fff;
+               padding:10px 18px; border-radius:12px; cursor:pointer; font-weight:600; font-size:14px; }
+        .tab.activa { background:linear-gradient(135deg, var(--primary), var(--secondary)); border-color:transparent; }
+        .tab .num { background:#ef4444; border-radius:10px; padding:1px 7px; font-size:12px; margin-left:6px; }
+        .panel { display:none; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+                 border-radius:var(--radius); padding:24px; overflow-x:auto; }
+        .panel.activo { display:block; }
+        .panel h2 { margin-bottom:16px; }
+        .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:16px; }
+        .barra label { display:flex; flex-direction:column; gap:4px; font-size:12px; text-transform:uppercase; color:#d1d5db; letter-spacing:1px; }
+        .barra input, .barra select, td input, .form-admin input, .form-admin select {
+            padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.15);
+            background:rgba(0,0,0,.35); color:#fff; font-size:14px; }
+        select option { background:#111827; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        th, td { padding:10px 8px; text-align:left; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top; }
+        th { color:#c4b5fd; font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+        tr.inactivo td { opacity:.5; }
+        .b { border:none; border-radius:8px; padding:6px 10px; margin:2px; cursor:pointer; font-size:12px; font-weight:700; color:#fff; background:#4b5563; }
+        .b:hover { filter:brightness(1.2); }
+        .b.ok { background:#16a34a; } .b.mal { background:#dc2626; } .b.pri { background:var(--primary); }
+        .estado { padding:3px 9px; border-radius:10px; font-size:12px; font-weight:700; background:#4b5563; white-space:nowrap; }
+        .estado.pendiente, .estado.reportado { background:#d97706; }
+        .estado.confirmada, .estado.aprobado, .estado.aceptada, .estado.visible { background:#2563eb; }
+        .estado.finalizada { background:#16a34a; }
+        .estado.cancelada, .estado.rechazado, .estado.rechazada, .estado.oculto { background:#6b7280; }
+        .estado.promo { background:#ef4444; }
+        .alerta { color:#fca5a5; font-weight:700; }
+        .chico { color:#9ca3af; font-size:12px; }
+        .tarjetas { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
+        .tarjeta { background:rgba(0,0,0,.25); border-radius:16px; padding:20px; cursor:pointer; border:1px solid rgba(255,255,255,.1); }
+        .tarjeta:hover { border-color:var(--accent); }
+        .tarjeta .n { font-size:36px; font-weight:800; color:#c4b5fd; }
+        .form-admin { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:10px; margin-bottom:20px;
+                      background:rgba(0,0,0,.2); padding:16px; border-radius:14px; }
+        .form-admin .ancho { grid-column: 1 / -1; }
+        .componente { display:flex; gap:8px; margin-bottom:6px; }
+        .foto-mini { width:44px; height:44px; border-radius:50%; object-fit:cover; }
+        .bart { margin-bottom:6px; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-logo">
+                <h2>🍹 </h2>
+            </div>
+            <ul class="navbar-menu">
+                <li><a href="inicio.html" class="navbar-link">inicio</a></li>
+                <li><a href="botellas.html" class="navbar-link">Packs y Promos</a></li>
+                <li><a href="reservas.html" class="navbar-link">Reservar</a></li>
+                <li><a href="bartender.html" class="navbar-link">Bartenders</a></li>
+                <li><a href="admin.html" class="navbar-link">Panel Admin</a></li>
+                <li><a href="../php/logout.php" class="navbar-link cerrar-sesion">Cerrar Sesión</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <main class="admin-container">
+        <h1 class="section-title">⚙️ Panel de Administración</h1>
+
+        <nav class="tabs" id="tabs">
+            <button class="tab activa" data-tab="resumen">Resumen</button>
+            <button class="tab" data-tab="reservas">Reservas <span class="num" id="n-reservas" hidden></span></button>
+            <button class="tab" data-tab="packs">Packs y Promos <span class="num" id="n-packs" hidden></span></button>
+            <button class="tab" data-tab="inventario">Inventario <span class="num" id="n-inventario" hidden></span></button>
+            <button class="tab" data-tab="cvs">CVs Bartenders <span class="num" id="n-cvs" hidden></span></button>
+            <button class="tab" data-tab="cartas">Cartas</button>
+            <button class="tab" data-tab="comentarios">Comentarios <span class="num" id="n-comentarios" hidden></span></button>
+            <button class="tab" data-tab="usuarios">Usuarios</button>
+        </nav>
+
+        <!-- RESUMEN -->
+        <section class="panel activo" id="panel-resumen">
+            <div class="tarjetas" id="tarjetas-resumen"></div>
+        </section>
+
+        <!-- RESERVAS -->
+        <section class="panel" id="panel-reservas">
+            <h2>📅 Reservas de eventos</h2>
+            <form class="barra" id="filtro-reservas">
+                <label>Estado
+                    <select name="estado">
+                        <option value="">Todos</option>
+                        <option value="pendiente" selected>Pendiente</option>
+                        <option value="confirmada">Confirmada</option>
+                        <option value="finalizada">Finalizada</option>
+                        <option value="cancelada">Cancelada</option>
+                    </select>
+                </label>
+                <label>Desde <input type="date" name="desde"></label>
+                <label>Hasta <input type="date" name="hasta"></label>
+                <label>Buscar <input name="buscar" placeholder="nombre, email o dirección"></label>
+                <button class="b pri" type="submit">Filtrar</button>
+            </form>
+            <p class="chico" style="margin-bottom:10px;">Las solicitudes a bartenders las acepta cada bartender desde su cuenta. Solo los bartenders sin cuenta (los de ejemplo) se responden desde acá.</p>
+            <div id="tabla-reservas"></div>
+        </section>
+
+        <!-- PACKS -->
+        <section class="panel" id="panel-packs">
+            <h2>🍾 Packs y promos</h2>
+            <form class="form-admin" id="form-pack">
+                <input type="hidden" name="id">
+                <input name="nombre" placeholder="Nombre del pack" maxlength="100" required>
+                <input name="precio" type="number" min="0" step="0.01" placeholder="Precio" required>
+                <input name="precio_antes" type="number" min="0" step="0.01" placeholder="Precio anterior (si es promo)">
+                <input name="personas" type="number" min="1" placeholder="Para cuántas personas">
+                <input name="descripcion" class="ancho" placeholder="Descripción" maxlength="255">
+                <input name="imagen_url" class="ancho" placeholder="URL de imagen (opcional)" maxlength="255">
+                <div class="ancho">
+                    <p class="chico" style="margin-bottom:6px;">Productos del inventario que trae el pack:</p>
+                    <div id="componentes"></div>
+                    <button class="b" type="button" id="agregar-componente">+ Agregar producto</button>
+                </div>
+                <button class="b ok" type="submit" id="btn-guardar-pack">Crear pack</button>
+                <button class="b" type="button" id="btn-cancelar-pack" hidden>Cancelar edición</button>
+            </form>
+            <div id="tabla-packs"></div>
+        </section>
+
+        <!-- INVENTARIO -->
+        <section class="panel" id="panel-inventario">
+            <h2>📦 Inventario (productos con los que se arman los packs)</h2>
+            <form class="form-admin" id="form-producto">
+                <input type="hidden" name="id">
+                <input name="nombre" placeholder="Nombre (ej: Fernet 750 ml)" maxlength="100" required>
+                <input name="unidad" placeholder="Unidad (botella, bolsa...)" maxlength="30">
+                <select name="categoria_id" id="select-categorias"><option value="">Sin categoría</option></select>
+                <input name="stock" type="number" min="0" placeholder="Stock inicial">
+                <input name="stock_minimo" type="number" min="0" placeholder="Stock mínimo (5)">
+                <button class="b ok" type="submit" id="btn-guardar-producto">Crear producto</button>
+                <button class="b" type="button" id="btn-cancelar-edicion" hidden>Cancelar edición</button>
+            </form>
+            <div class="barra">
+                <label style="flex-direction:row;align-items:center;gap:8px;">
+                    <input type="checkbox" id="solo-bajo-stock"> Solo bajo stock
+                </label>
+            </div>
+            <div id="tabla-inventario"></div>
+        </section>
+
+        <!-- CVs -->
+        <section class="panel" id="panel-cvs">
+            <h2>🧑‍🍳 CVs de bartenders</h2>
+            <form class="barra" id="filtro-cvs">
+                <label>Estado
+                    <select name="estado">
+                        <option value="">Todos</option>
+                        <option value="pendiente" selected>Pendiente</option>
+                        <option value="aprobado">Aprobado</option>
+                        <option value="rechazado">Rechazado</option>
+                    </select>
+                </label>
+            </form>
+            <div id="tabla-cvs"></div>
+        </section>
+
+        <!-- CARTAS -->
+        <section class="panel" id="panel-cartas">
+            <h2>🍸 Cartas de tragos</h2>
+            <div id="tabla-cartas"></div>
+        </section>
+
+        <!-- COMENTARIOS -->
+        <section class="panel" id="panel-comentarios">
+            <h2>💬 Comentarios</h2>
+            <form class="barra" id="filtro-comentarios">
+                <label>Estado
+                    <select name="estado">
+                        <option value="">Todos</option>
+                        <option value="reportado" selected>Reportados</option>
+                        <option value="visible">Visibles</option>
+                        <option value="oculto">Ocultos</option>
+                    </select>
+                </label>
+            </form>
+            <div id="tabla-comentarios"></div>
+        </section>
+
+        <!-- USUARIOS -->
+        <section class="panel" id="panel-usuarios">
+            <h2>👥 Usuarios</h2>
+            <form class="barra" id="filtro-usuarios">
+                <label>Buscar <input name="buscar" placeholder="usuario o email"></label>
+                <button class="b pri" type="submit">Buscar</button>
+            </form>
+            <div id="tabla-usuarios"></div>
+        </section>
+    </main>
+
+    <script src="../js/api.js"></script>
+    <script>
+        // =============================================================
+        //  Utilidades
+        // =============================================================
+        const $ = id => document.getElementById(id);
+        const fecha = f => f ? esc(String(f).slice(0, 16).replace('T', ' ')) : '';
+        const estado = e => `<span class="estado ${esc(e)}">${esc(e)}</span>`;
+        const filtros = formId => new URLSearchParams(new FormData($(formId)));
+
+        // Botón que ejecuta una acción POST. Los datos van en JSON dentro del atributo.
+        function boton(texto, url, datos, { clase = '', confirmar = '' } = {}) {
+            return `<button class="b ${clase} accion" data-url="${esc(url)}"
+                     data-datos="${esc(JSON.stringify(datos))}" data-confirmar="${esc(confirmar)}">${texto}</button>`;
+        }
+
+        function tabla(columnas, filas, vacio = 'No hay nada para mostrar.') {
+            if (!filas.length) return `<p class="chico">${vacio}</p>`;
+            return `<table><thead><tr>${columnas.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+                    <tbody>${filas.join('')}</tbody></table>`;
+        }
+
+        // Un solo listener para todos los botones de acción
+        document.addEventListener('click', async (e) => {
+            const b = e.target.closest('.accion');
+            if (!b) return;
+            if (b.dataset.confirmar && !confirm(b.dataset.confirmar)) return;
+            b.disabled = true;
+            const res = await api(b.dataset.url, JSON.parse(b.dataset.datos));
+            b.disabled = false;
+            if (!res.ok) alert(res.mensaje);
+            recargar();
+        });
+
+        // =============================================================
+        //  Pestañas
+        // =============================================================
+        let tabActual = 'resumen';
+        const cargadores = {};
+
+        function mostrarTab(nombre) {
+            tabActual = nombre;
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activa', t.dataset.tab === nombre));
+            document.querySelectorAll('.panel').forEach(p => p.classList.toggle('activo', p.id === 'panel-' + nombre));
+            recargar();
+        }
+
+        function recargar() {
+            cargarResumen();
+            if (tabActual !== 'resumen') cargadores[tabActual]();
+        }
+
+        $('tabs').addEventListener('click', e => {
+            const t = e.target.closest('.tab');
+            if (t) mostrarTab(t.dataset.tab);
+        });
+
+        // =============================================================
+        //  Resumen
+        // =============================================================
+        async function cargarResumen() {
+            const res = await api('admin/resumen.php');
+            if (!res.ok) return;
+            const r = res.resumen;
+            const items = [
+                ['reservas', 'Reservas pendientes', r.reservas_pendientes],
+                ['reservas', 'Eventos confirmados (próx. 7 días)', r.eventos_proximos],
+                ['reservas', 'Solicitudes de bartenders sin cuenta', r.solicitudes_sin_cuenta],
+                ['packs', 'Packs sin stock', r.packs_sin_stock],
+                ['inventario', 'Productos con bajo stock', r.productos_bajo_stock],
+                ['cvs', 'CVs por revisar', r.cv_pendientes],
+                ['comentarios', 'Comentarios reportados', r.comentarios_reportados],
+                ['usuarios', 'Usuarios registrados', r.usuarios],
+            ];
+            $('tarjetas-resumen').innerHTML = items.map(([tab, texto, n]) =>
+                `<div class="tarjeta" data-ir="${tab}"><div class="n">${n}</div>${texto}</div>`).join('');
+
+            const contadores = { reservas: r.reservas_pendientes, packs: r.packs_sin_stock, inventario: r.productos_bajo_stock,
+                                 cvs: r.cv_pendientes, comentarios: r.comentarios_reportados };
+            for (const [k, n] of Object.entries(contadores)) {
+                $('n-' + k).textContent = n;
+                $('n-' + k).hidden = !n;
+            }
+        }
+        $('tarjetas-resumen').addEventListener('click', e => {
+            const t = e.target.closest('[data-ir]');
+            if (t) mostrarTab(t.dataset.ir);
+        });
+
+        // =============================================================
+        //  Reservas
+        // =============================================================
+        const TIPOS_EVENTO = { cumple: 'Cumpleaños', aniversario: 'Aniversario', casamiento: 'Casamiento', empresa: 'Evento de empresa', otros: 'Otros' };
+        const TEXTO_ACCION = { confirmada: 'Confirmar', cancelada: 'Cancelar', finalizada: 'Finalizar' };
+
+        function bartenderEnReserva(r, b) {
+            let html = `<div class="bart">${esc(b.nombre)} ${esc(b.apellido)} ${estado(b.estado)}<br>
+                <span class="chico">${esc(b.horas)} h × ${precio(b.precio_hora)}${b.tragos.length ? ' · ' + b.tragos.map(t => esc(t.cantidad) + ' ' + esc(t.nombre)).join(', ') : ''}
+                = ${precio(b.subtotal)}${b.tiene_cuenta ? '' : ' · sin cuenta'}</span>`;
+            if (!b.tiene_cuenta && b.estado === 'pendiente' && ['pendiente', 'confirmada'].includes(r.estado)) {
+                html += '<br>' + boton('Aceptar', 'admin/reservas.php', { accion: 'solicitud', reserva_id: r.id, bartender_id: b.id, estado: 'aceptada' }, { clase: 'ok' })
+                              + boton('Rechazar', 'admin/reservas.php', { accion: 'solicitud', reserva_id: r.id, bartender_id: b.id, estado: 'rechazada' }, { clase: 'mal' });
+            }
+            return html + '</div>';
+        }
+
+        cargadores.reservas = async () => {
+            const res = await api('admin/reservas.php?' + filtros('filtro-reservas'));
+            if (!res.ok) { $('tabla-reservas').innerHTML = esc(res.mensaje); return; }
+            $('tabla-reservas').innerHTML = tabla(
+                ['#', 'Fecha', 'Cliente', 'Evento', 'Packs', 'Bartenders', 'Total', 'Estado', 'Acciones'],
+                res.reservas.map(r => `<tr>
+                    <td>${r.id}</td>
+                    <td>${esc(r.fecha)}<br><span class="chico">${esc((r.hora || '').slice(0, 5))}</span></td>
+                    <td>${esc(r.nombre_completo)}<br><span class="chico">${esc(r.email)} · ${esc(r.telefono)}${r.username ? '<br>@' + esc(r.username) : ''}</span></td>
+                    <td>${esc(TIPOS_EVENTO[r.tipo_evento] || r.tipo_evento)} · ${esc(r.cantidad_personas)} personas
+                        <br><span class="chico">📍 ${esc(r.direccion)}</span>
+                        ${r.comentarios ? `<br><span class="chico">"${esc(r.comentarios)}"</span>` : ''}</td>
+                    <td>${r.packs.map(p => `${esc(p.cantidad)} × ${esc(p.nombre)}<br><span class="chico">${precio(p.precio_unitario)} c/u</span>`).join('<br>') || '<span class="chico">—</span>'}</td>
+                    <td>${r.bartenders.map(b => bartenderEnReserva(r, b)).join('') || '<span class="chico">—</span>'}</td>
+                    <td><strong>${precio(r.total)}</strong></td>
+                    <td>${estado(r.estado)}</td>
+                    <td>${r.transiciones.map(t => boton(TEXTO_ACCION[t], 'admin/reservas.php',
+                            { accion: 'estado', id: r.id, estado: t },
+                            { clase: t === 'cancelada' ? 'mal' : 'ok',
+                              confirmar: t === 'cancelada' ? '¿Cancelar la reserva #' + r.id + '? El stock de los packs se devuelve.' : '' })).join('')}</td>
+                </tr>`), 'No hay reservas con esos filtros.');
+        };
+        $('filtro-reservas').addEventListener('submit', e => { e.preventDefault(); cargadores.reservas(); });
+        $('filtro-reservas').addEventListener('change', () => cargadores.reservas());
+
+        // =============================================================
+        //  Packs y promos
+        // =============================================================
+        let packsPorId = {};
+        let productosInventario = [];
+
+        function filaComponente(productoId = '', cantidad = 1) {
+            const opciones = productosInventario.map(p =>
+                `<option value="${p.id}" ${String(p.id) === String(productoId) ? 'selected' : ''}>${esc(p.nombre)}${p.activo == 1 ? '' : ' (inactivo)'}</option>`).join('');
+            const div = document.createElement('div');
+            div.className = 'componente';
+            div.innerHTML = `<select class="comp-producto"><option value="">Elegí un producto</option>${opciones}</select>
+                <input class="comp-cantidad" type="number" min="1" max="1000" value="${Number(cantidad) || 1}" style="width:90px">
+                <button type="button" class="b mal quitar-componente">✕</button>`;
+            $('componentes').appendChild(div);
+        }
+        $('agregar-componente').addEventListener('click', () => filaComponente());
+        $('componentes').addEventListener('click', e => {
+            if (e.target.closest('.quitar-componente')) e.target.closest('.componente').remove();
+        });
+
+        cargadores.packs = async () => {
+            const [res, inv] = await Promise.all([api('admin/packs.php'), api('admin/productos.php')]);
+            if (!res.ok) { $('tabla-packs').innerHTML = esc(res.mensaje); return; }
+            productosInventario = inv.ok ? inv.productos : [];
+            if (!$('componentes').children.length) filaComponente();
+
+            packsPorId = Object.fromEntries(res.packs.map(p => [p.id, p]));
+            $('tabla-packs').innerHTML = tabla(
+                ['Pack', 'Precio', 'Incluye', 'Se pueden armar', 'Reservados', 'Acciones'],
+                res.packs.map(p => `<tr class="${p.activo == 1 ? '' : 'inactivo'}">
+                    <td><strong>${esc(p.nombre)}</strong> ${p.es_promo ? estado('promo') : ''}
+                        <br><span class="chico">${esc(p.descripcion)}${p.personas ? ' · ' + esc(p.personas) + ' personas' : ''}</span></td>
+                    <td>${precio(p.precio)}${p.es_promo ? `<br><s class="chico">${precio(p.precio_antes)}</s>` : ''}</td>
+                    <td>${p.componentes.map(c => `${esc(c.cantidad)} × ${esc(c.nombre)} <span class="chico">(stock ${esc(c.stock)})</span>`).join('<br>')}</td>
+                    <td class="${p.disponibles == 0 ? 'alerta' : ''}">${esc(p.disponibles)}${p.disponibles == 0 ? '<br>⚠️ Sin stock' : ''}</td>
+                    <td>${esc(p.vendidos)}</td>
+                    <td><button class="b pri editar-pack" data-id="${p.id}">Editar</button>
+                        ${p.activo == 1
+                            ? boton('Ocultar', 'admin/packs.php', { accion: 'desactivar', id: p.id }, { clase: 'mal' })
+                            : boton('Mostrar', 'admin/packs.php', { accion: 'activar', id: p.id }, { clase: 'ok' })}</td>
+                </tr>`), 'No hay packs.');
+        };
+
+        $('tabla-packs').addEventListener('click', e => {
+            const b = e.target.closest('.editar-pack');
+            if (!b) return;
+            const p = packsPorId[b.dataset.id];
+            const f = $('form-pack');
+            for (const campo of ['id', 'nombre', 'precio', 'precio_antes', 'personas', 'descripcion', 'imagen_url']) {
+                f.elements[campo].value = p[campo] ?? '';
+            }
+            $('componentes').innerHTML = '';
+            p.componentes.forEach(c => filaComponente(c.producto_id, c.cantidad));
+            $('btn-guardar-pack').textContent = 'Guardar cambios';
+            $('btn-cancelar-pack').hidden = false;
+            f.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function limpiarFormPack() {
+            const f = $('form-pack');
+            f.reset();
+            f.elements.id.value = '';
+            $('componentes').innerHTML = '';
+            filaComponente();
+            $('btn-guardar-pack').textContent = 'Crear pack';
+            $('btn-cancelar-pack').hidden = true;
+        }
+        $('btn-cancelar-pack').addEventListener('click', limpiarFormPack);
+
+        $('form-pack').addEventListener('submit', async e => {
+            e.preventDefault();
+            const datos = new FormData(e.target);
+            datos.append('accion', datos.get('id') ? 'editar' : 'crear');
+            document.querySelectorAll('#componentes .componente').forEach(fila => {
+                const producto = fila.querySelector('.comp-producto').value;
+                if (producto) datos.append(`componentes[${producto}]`, fila.querySelector('.comp-cantidad').value);
+            });
+            const res = await api('admin/packs.php', datos);
+            alert(res.mensaje);
+            if (res.ok) { limpiarFormPack(); recargar(); }
+        });
+
+        // =============================================================
+        //  Inventario
+        // =============================================================
+        let productosPorId = {};
+
+        cargadores.inventario = async () => {
+            const res = await api('admin/productos.php' + ($('solo-bajo-stock').checked ? '?bajo_stock=1' : ''));
+            if (!res.ok) { $('tabla-inventario').innerHTML = esc(res.mensaje); return; }
+
+            const sel = $('select-categorias');
+            const elegido = sel.value;
+            sel.innerHTML = '<option value="">Sin categoría</option>' +
+                res.categorias.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+            sel.value = elegido;
+
+            productosPorId = Object.fromEntries(res.productos.map(p => [p.id, p]));
+            $('tabla-inventario').innerHTML = tabla(
+                ['Producto', 'Stock', 'Usado en', 'Ajustar stock', 'Acciones'],
+                res.productos.map(p => `<tr class="${p.activo == 1 ? '' : 'inactivo'}">
+                    <td><strong>${esc(p.nombre)}</strong><br><span class="chico">${esc(p.categoria || 'Sin categoría')} · por ${esc(p.unidad)}</span></td>
+                    <td class="${p.bajo_stock ? 'alerta' : ''}">${esc(p.stock)}
+                        <span class="chico">/ mín. ${esc(p.stock_minimo)}</span>${p.bajo_stock ? '<br>⚠️ Bajo stock' : ''}</td>
+                    <td>${esc(p.en_packs)} pack(s)</td>
+                    <td><input type="number" style="width:80px" placeholder="cant." data-stock="${p.id}">
+                        <button class="b ok ajustar-stock" data-id="${p.id}" data-modo="sumar">+ Sumar</button>
+                        <button class="b ajustar-stock" data-id="${p.id}" data-modo="fijar">Fijar</button></td>
+                    <td><button class="b pri editar-producto" data-id="${p.id}">Editar</button>
+                        ${p.activo == 1
+                            ? boton('Desactivar', 'admin/productos.php', { accion: 'desactivar', id: p.id },
+                                    { clase: 'mal', confirmar: 'Los packs que usan este producto van a quedar sin stock. ¿Seguir?' })
+                            : boton('Activar', 'admin/productos.php', { accion: 'activar', id: p.id }, { clase: 'ok' })}</td>
+                </tr>`), 'No hay productos.');
+        };
+        $('solo-bajo-stock').addEventListener('change', () => cargadores.inventario());
+
+        $('tabla-inventario').addEventListener('click', async e => {
+            const ajustar = e.target.closest('.ajustar-stock');
+            if (ajustar) {
+                const input = document.querySelector(`input[data-stock="${ajustar.dataset.id}"]`);
+                if (input.value === '') { input.focus(); return; }
+                const res = await api('admin/productos.php',
+                    { accion: 'stock', id: ajustar.dataset.id, modo: ajustar.dataset.modo, cantidad: input.value });
+                if (!res.ok) alert(res.mensaje);
+                recargar();
+            }
+
+            const editar = e.target.closest('.editar-producto');
+            if (editar) {
+                const p = productosPorId[editar.dataset.id];
+                const f = $('form-producto');
+                for (const campo of ['id', 'nombre', 'unidad', 'stock_minimo']) {
+                    f.elements[campo].value = p[campo] ?? '';
+                }
+                f.elements.categoria_id.value = p.categoria_id ?? '';
+                f.elements.stock.value = '';
+                f.elements.stock.disabled = true; // el stock se cambia con "Ajustar stock"
+                $('btn-guardar-producto').textContent = 'Guardar cambios';
+                $('btn-cancelar-edicion').hidden = false;
+                f.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        function limpiarFormProducto() {
+            const f = $('form-producto');
+            f.reset();
+            f.elements.id.value = '';
+            f.elements.stock.disabled = false;
+            $('btn-guardar-producto').textContent = 'Crear producto';
+            $('btn-cancelar-edicion').hidden = true;
+        }
+        $('btn-cancelar-edicion').addEventListener('click', limpiarFormProducto);
+
+        $('form-producto').addEventListener('submit', async e => {
+            e.preventDefault();
+            const datos = new FormData(e.target);
+            datos.append('accion', datos.get('id') ? 'editar' : 'crear');
+            const res = await api('admin/productos.php', datos);
+            alert(res.mensaje);
+            if (res.ok) { limpiarFormProducto(); recargar(); }
+        });
+
+        // =============================================================
+        //  CVs de bartenders
+        // =============================================================
+        const MOD = 'admin/moderacion.php';
+
+        cargadores.cvs = async () => {
+            const res = await api(MOD + '?seccion=bartenders&' + filtros('filtro-cvs'));
+            if (!res.ok) { $('tabla-cvs').innerHTML = esc(res.mensaje); return; }
+            $('tabla-cvs').innerHTML = tabla(
+                ['', 'Bartender', 'Datos', 'Cuenta', 'Archivo', 'Estado', 'Acciones'],
+                res.bartenders.map(b => `<tr>
+                    <td>${b.foto_url ? `<img class="foto-mini" src="${esc(urlImagen(b.foto_url))}" alt="">` : ''}</td>
+                    <td><strong>${esc(b.nombre)} ${esc(b.apellido)}</strong><br><span class="chico">enviado ${fecha(b.creado_en)}</span></td>
+                    <td>${esc(b.edad)} años · DNI ${esc(b.dni)}<br>${esc(b.experiencia_anios)} años exp. · ${precio(b.precio_hora)}/h</td>
+                    <td>${b.username ? '@' + esc(b.username) + '<br><span class="chico">' + esc(b.email) + '</span>' : '<span class="chico">sin cuenta</span>'}</td>
+                    <td>${b.tiene_cv == 1 ? `<a href="../php/admin/archivo.php?bartender_id=${b.id}" target="_blank" style="color:#c4b5fd">Ver CV (PDF)</a>` : (b.foto_url ? 'Foto' : '—')}</td>
+                    <td>${estado(b.estado)}</td>
+                    <td>${b.estado !== 'aprobado' ? boton('Aprobar', MOD, { accion: 'bartender_estado', id: b.id, estado: 'aprobado' }, { clase: 'ok' }) : ''}
+                        ${b.estado !== 'rechazado' ? boton('Rechazar', MOD, { accion: 'bartender_estado', id: b.id, estado: 'rechazado' }, { clase: 'mal' }) : ''}
+                        ${boton('Borrar', MOD, { accion: 'bartender_borrar', id: b.id },
+                            { confirmar: `¿Borrar a ${b.nombre} ${b.apellido}? Se borra también su carta, calificaciones y comentarios.` })}</td>
+                </tr>`), 'No hay CVs con ese estado.');
+        };
+        $('filtro-cvs').addEventListener('change', () => cargadores.cvs());
+
+        // =============================================================
+        //  Cartas
+        // =============================================================
+        cargadores.cartas = async () => {
+            const res = await api(MOD + '?seccion=cartas');
+            if (!res.ok) { $('tabla-cartas').innerHTML = esc(res.mensaje); return; }
+            $('tabla-cartas').innerHTML = tabla(
+                ['Trago', 'Bartender', 'Precio', 'Estado', 'Acciones'],
+                res.tragos.map(t => `<tr class="${t.visible == 1 ? '' : 'inactivo'}">
+                    <td><strong>${esc(t.nombre)}</strong><br><span class="chico">${esc(t.descripcion)}</span></td>
+                    <td>${esc(t.bartender)}</td>
+                    <td>${precio(t.precio)}</td>
+                    <td>${estado(t.visible == 1 ? 'visible' : 'oculto')}</td>
+                    <td>${boton(t.visible == 1 ? 'Ocultar' : 'Mostrar', MOD, { accion: 'carta_visible', id: t.id, visible: t.visible == 1 ? 0 : 1 })}
+                        ${boton('Borrar', MOD, { accion: 'carta_borrar', id: t.id }, { clase: 'mal', confirmar: '¿Borrar este trago?' })}</td>
+                </tr>`), 'Ningún bartender cargó tragos todavía.');
+        };
+
+        // =============================================================
+        //  Comentarios
+        // =============================================================
+        cargadores.comentarios = async () => {
+            const res = await api(MOD + '?seccion=comentarios&' + filtros('filtro-comentarios'));
+            if (!res.ok) { $('tabla-comentarios').innerHTML = esc(res.mensaje); return; }
+            $('tabla-comentarios').innerHTML = tabla(
+                ['Comentario', 'Autor', 'Sobre', 'Estado', 'Acciones'],
+                res.comentarios.map(c => `<tr>
+                    <td>${esc(c.texto)}<br><span class="chico">${fecha(c.creado_en)}</span></td>
+                    <td>@${esc(c.username)}</td>
+                    <td>${esc(c.bartender || c.pack || '')}</td>
+                    <td>${estado(c.estado)}</td>
+                    <td>${c.estado !== 'visible' ? boton('Aprobar', MOD, { accion: 'comentario_estado', id: c.id, estado: 'visible' }, { clase: 'ok' }) : ''}
+                        ${c.estado !== 'oculto' ? boton('Ocultar', MOD, { accion: 'comentario_estado', id: c.id, estado: 'oculto' }) : ''}
+                        ${boton('Borrar', MOD, { accion: 'comentario_borrar', id: c.id }, { clase: 'mal', confirmar: '¿Borrar el comentario?' })}</td>
+                </tr>`), 'No hay comentarios con ese estado.');
+        };
+        $('filtro-comentarios').addEventListener('change', () => cargadores.comentarios());
+
+        // =============================================================
+        //  Usuarios
+        // =============================================================
+        cargadores.usuarios = async () => {
+            const res = await api(MOD + '?seccion=usuarios&' + filtros('filtro-usuarios'));
+            if (!res.ok) { $('tabla-usuarios').innerHTML = esc(res.mensaje); return; }
+            $('tabla-usuarios').innerHTML = tabla(
+                ['Usuario', 'Contacto', 'Rol', 'Estado', 'Alta', 'Acciones'],
+                res.usuarios.map(u => `<tr class="${u.activo == 1 ? '' : 'inactivo'}">
+                    <td><strong>@${esc(u.username)}</strong><br><span class="chico">${esc(u.edad)} años</span></td>
+                    <td>${esc(u.email)}<br><span class="chico">${esc(u.telefono)}</span></td>
+                    <td>${esc(u.rol)}</td>
+                    <td>${u.activo == 1 ? 'Activo' : 'Desactivado'}</td>
+                    <td>${fecha(u.creado_en)}</td>
+                    <td>${u.id === res.yo ? '<span class="chico">(vos)</span>' : `
+                        ${u.activo == 1
+                            ? boton('Desactivar', MOD, { accion: 'usuario_activo', id: u.id, activo: 0 }, { clase: 'mal', confirmar: `¿Desactivar a @${u.username}? No va a poder entrar.` })
+                            : boton('Activar', MOD, { accion: 'usuario_activo', id: u.id, activo: 1 }, { clase: 'ok' })}
+                        ${u.rol === 'cliente' ? boton('Hacer admin', MOD, { accion: 'usuario_rol', id: u.id, rol: 'admin' }, { confirmar: `¿Darle permisos de administrador a @${u.username}?` }) : ''}
+                        ${u.rol === 'admin' ? boton('Quitar admin', MOD, { accion: 'usuario_rol', id: u.id, rol: 'cliente' }) : ''}
+                        ${boton('Borrar', MOD, { accion: 'usuario_borrar', id: u.id }, { clase: 'mal', confirmar: `¿Borrar a @${u.username} para siempre?` })}`}</td>
+                </tr>`), 'No se encontraron usuarios.');
+        };
+        $('filtro-usuarios').addEventListener('submit', e => { e.preventDefault(); cargadores.usuarios(); });
+
+        // =============================================================
+        //  Inicio: solo administradores
+        // =============================================================
+        protegerPagina(['admin']).then(usuario => {
+            if (usuario) cargarResumen();
+        });
+    </script>
+</body>
+</html>

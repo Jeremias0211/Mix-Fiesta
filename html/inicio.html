@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio</title>
+    <link rel="stylesheet" href="../css/login_index.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <div class="navbar-container">
+
+            <div class="navbar-logo">
+                <h2>🍹 </h2>
+            </div>
+
+            <ul class="navbar-menu">
+                <li>
+                    <a href="inicio.html" class="navbar-link">
+                        inicio
+                    </a>
+                </li>
+
+                <li>
+                    <a href="botellas.html" class="navbar-link">
+                        Packs y Promos
+                    </a>
+                </li>
+
+                <li>
+                    <a href="reservas.html" class="navbar-link">
+                        Reservar
+                    </a>
+                </li>
+
+                <li>
+                    <a href="bartender.html" class="navbar-link">
+                        Bartenders
+                    </a>
+                </li>
+
+                <li>
+                    <a href="../php/logout.php" class="navbar-link cerrar-sesion">
+                        Cerrar Sesión
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+    </header>
+
+    <main class="main-container">
+
+        <!-- =========================================
+             PACKS MÁS PEDIDOS (desde la base)
+        ========================================== -->
+        <section
+            class="most-ordered-section"
+            id="tragos-pedidos"
+        >
+
+            <h1 class="section-title">
+                🍾 Packs Más Pedidos
+            </h1>
+
+            <div class="drinks-list" id="lista-packs">
+                <p>Cargando...</p>
+            </div>
+
+        </section>
+
+        <!-- =========================================
+             PROMOS (packs con precio rebajado)
+        ========================================== -->
+        <section id="productos">
+
+            <h1 class="section-title">
+                🎉 Promos
+            </h1>
+
+            <div class="drinks-list" id="lista-promos">
+                <p>Cargando...</p>
+            </div>
+
+        </section>
+
+        <!-- =========================================
+             RESERVAR EVENTO
+        ========================================== -->
+        <section id="eventos">
+
+            <h1 class="section-title">
+                📅 Armá tu evento
+            </h1>
+
+            <div class="drinks-list">
+
+                <div class="drink-card">
+                    <div class="drink-icon">🛒</div>
+                    <h3 class="drink-name">Elegí tus packs</h3>
+                    <p class="drink-description">Reservá la fecha de tu evento y sumá los packs y promos que necesites.</p>
+                    <a href="reservas.html" class="btn-order" style="display:block;text-align:center;text-decoration:none;">
+                        Reservar evento
+                    </a>
+                </div>
+
+                <div class="drink-card">
+                    <div class="drink-icon">🧑‍🍳</div>
+                    <h3 class="drink-name">Sumá un bartender</h3>
+                    <p class="drink-description">Elegí un bartender y los tragos de su carta para que los prepare en tu evento.</p>
+                    <a href="bartender.html" class="btn-order" style="display:block;text-align:center;text-decoration:none;">
+                        Ver bartenders
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- =========================================
+         FOOTER
+    ========================================== -->
+    <footer class="footer">
+
+        <p>
+            © 2026 CallaMucho - Todos los derechos reservados.
+        </p>
+
+    </footer>
+
+    <!-- =========================================
+         JAVASCRIPT
+    ========================================== -->
+    <script src="../js/api.js"></script>
+    <script src="../js/packs.js"></script>
+    <script>
+        protegerPagina().then(usuario => {
+            if (!usuario) return;
+            cargarPacks(document.getElementById('lista-packs'), { tipo: 'pack', orden: 'mas_pedidos', limite: 6 });
+            cargarPacks(document.getElementById('lista-promos'), { tipo: 'promo' });
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservas - Mix Fiesta</title>
+        <link rel="stylesheet" href="../css/login_index.css">
+    <style>
+        #reservar .login-card { max-width: 760px; }
+        .bloque { grid-column: 1 / -1; background: rgba(0,0,0,.2); border-radius: 14px; padding: 16px; }
+        .bloque h3 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: #c4b5fd; margin-bottom: 12px; }
+        .fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0;
+                border-bottom: 1px solid rgba(255,255,255,.06); font-size: 15px; }
+        .fila:last-child { border-bottom: none; }
+        .fila small, .chico { color: #9ca3af; font-size: 13px; }
+        .cant { width: 80px !important; padding: 8px 10px !important; border-radius: 10px; border: 1px solid rgba(255,255,255,.15);
+                background: rgba(0,0,0,.35); color: #fff; }
+        .check { width: 18px; height: 18px; accent-color: #7c4dff; }
+        .panel-bartender { margin: 6px 0 10px 28px; padding: 10px 14px; border-left: 2px solid #7c4dff; }
+        .total { grid-column: 1 / -1; text-align: right; font-size: 22px; font-weight: 800; color: #c4b5fd; }
+        .reserva { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px;
+                   padding: 18px; margin-bottom: 14px; }
+        .reserva-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .estado { padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #4b5563; }
+        .estado.pendiente { background: #d97706; } .estado.confirmada, .estado.aceptada { background: #2563eb; }
+        .estado.finalizada { background: #16a34a; } .estado.cancelada, .estado.rechazada { background: #6b7280; }
+        #mis-reservas { margin-top: 50px; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+
+        <div class="navbar-container">
+
+            <div class="navbar-logo">
+                <h2>🍹 </h2>
+            </div>
+
+            <ul class="navbar-menu">
+                <li>
+                    <a href="inicio.html" class="navbar-link">
+                        inicio
+                    </a>
+                </li>
+
+                <li>
+                    <a href="botellas.html" class="navbar-link">
+                        Packs y Promos
+                    </a>
+                </li>
+
+                <li>
+                    <a href="reservas.html" class="navbar-link">
+                        Reservar
+                    </a>
+                </li>
+
+
+                <li>
+                    <a href="bartender.html" class="navbar-link">
+                        Bartenders
+                    </a>
+                </li>
+
+                <li>
+                    <a href="../php/logout.php" class="navbar-link cerrar-sesion">
+                        Cerrar Sesión
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+
+    </header>
+    <section id="reservar">
+        <div class="main-container" style="max-width: 820px;">
+            <h1 class="section-title">
+                📅 Reserva tu evento
+            </h1>
+
+            <div class="login-card">
+                <form class="login-form" id="reservaEventoForm">
+                    <div class="form-group">
+                        <label>Nombre completo</label>
+                        <input type="text" name="nombre_completo" maxlength="120" placeholder="Ingrese su nombre" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" maxlength="120" placeholder="Ingrese su email" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="tel" name="telefono" maxlength="25" placeholder="Para coordinar el evento" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Número de personas</label>
+                        <input type="number" name="cantidad_personas" min="1" max="2000" placeholder="Cantidad de invitados" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" name="fecha" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Hora</label>
+                        <input type="time" name="hora" required />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Dirección del evento</label>
+                        <input type="text" name="direccion" maxlength="200" placeholder="Calle, número, localidad" required />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Tipo de evento</label>
+                        <select name="tipo_evento" required>
+                            <option value="">Selecciona una opción</option>
+                            <option value="cumple">Cumpleaños</option>
+                            <option value="aniversario">Aniversario</option>
+                            <option value="casamiento">Casamiento</option>
+                            <option value="empresa">Evento de empresa</option>
+                            <option value="otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <!-- Packs y promos -->
+                    <div class="bloque">
+                        <h3>🍾 Packs y promos</h3>
+                        <div id="lista-packs"><span class="chico">Cargando packs...</span></div>
+                    </div>
+
+                    <!-- Bartenders con su carta -->
+                    <div class="bloque">
+                        <h3>🧑‍🍳 Bartenders (opcional)</h3>
+                        <p class="chico" style="margin-bottom:8px;">Cada bartender cobra por hora más los tragos de su carta que elijas. Tiene que aceptar tu solicitud.</p>
+                        <div id="lista-bartenders"><span class="chico">Cargando bartenders...</span></div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>Comentarios</label>
+                        <textarea name="comentarios" maxlength="1000" placeholder="¿Necesitas algo especial?"></textarea>
+                    </div>
+
+                    <div class="total">Total estimado: <span id="total">$0</span></div>
+
+                    <button type="submit" class="btn btn-primary full-width">
+                        Reservar ahora
+                    </button>
+                </form>
+            </div>
+
+            <!-- Reservas del cliente -->
+            <section id="mis-reservas">
+                <h1 class="section-title">🗂️ Mis reservas</h1>
+                <div id="lista-mis-reservas"><span class="chico">Cargando...</span></div>
+            </section>
+        </div>
+    </section>
+    <script src="../js/api.js"></script>
+    <script>
+        const form = document.getElementById('reservaEventoForm');
+        const parametros = new URLSearchParams(location.search);
+        const TIPOS = { cumple: 'Cumpleaños', aniversario: 'Aniversario', casamiento: 'Casamiento', empresa: 'Evento de empresa', otros: 'Otros' };
+        let PACKS = {};
+        let BARTENDERS = {};
+        const CARTAS = {};
+
+        // ------------------------------------------------------------- packs
+        async function cargarPacks() {
+            const res = await api('packs.php');
+            const caja = document.getElementById('lista-packs');
+            if (!res.ok || !res.packs.length) { caja.innerHTML = '<span class="chico">No hay packs disponibles.</span>'; return; }
+
+            PACKS = Object.fromEntries(res.packs.map(p => [p.id, p]));
+            const elegido = parametros.get('pack');
+            caja.innerHTML = res.packs.map(p => `
+                <div class="fila">
+                    <span>${p.es_promo ? '🎉 ' : ''}<strong>${esc(p.nombre)}</strong> — ${precio(p.precio)}
+                        ${p.es_promo ? `<s class="chico">${precio(p.precio_antes)}</s>` : ''}<br>
+                        <small>${p.personas ? 'Para ' + esc(p.personas) + ' personas · ' : ''}${p.disponibles > 0 ? 'quedan ' + p.disponibles : 'sin stock'}</small></span>
+                    <input class="cant" type="number" name="packs[${p.id}]" min="0" max="${Math.min(p.disponibles, 50)}"
+                           value="${String(p.id) === elegido && p.disponibles > 0 ? 1 : 0}" ${p.disponibles > 0 ? '' : 'disabled'}>
+                </div>`).join('');
+            calcularTotal();
+        }
+
+        // ------------------------------------------------------------- bartenders
+        async function cargarBartenders() {
+            const res = await api('bartenders.php?orden=estrellas');
+            const caja = document.getElementById('lista-bartenders');
+            const lista = res.ok ? res.bartenders.filter(b => !b.es_mio) : [];
+            if (!lista.length) { caja.innerHTML = '<span class="chico">No hay bartenders disponibles.</span>'; return; }
+
+            BARTENDERS = Object.fromEntries(lista.map(b => [b.id, b]));
+            caja.innerHTML = lista.map(b => `
+                <div>
+                    <label class="fila" style="justify-content:flex-start;cursor:pointer;">
+                        <input type="checkbox" class="check elegir-bartender" name="bartenders[]" value="${b.id}">
+                        <span><strong>${esc(b.nombre)} ${esc(b.apellido)}</strong> — ${precio(b.precio_hora)}/hora
+                            <br><small>⭐ ${esc(b.promedio_estrellas)} · ${esc(b.experiencia_anios)} años de experiencia · ${b.cantidad_tragos} tragos en su carta</small></span>
+                    </label>
+                    <div class="panel-bartender" id="panel-b-${b.id}" hidden></div>
+                </div>`).join('');
+
+            const elegido = parametros.get('bartender');
+            const check = elegido && caja.querySelector(`.elegir-bartender[value="${CSS.escape(elegido)}"]`);
+            if (check) { check.checked = true; await abrirPanel(check); }
+        }
+
+        async function abrirPanel(check) {
+            const id = check.value;
+            const panel = document.getElementById('panel-b-' + id);
+            panel.hidden = !check.checked;
+            if (check.checked && !CARTAS[id]) {
+                panel.innerHTML = '<span class="chico">Cargando carta...</span>';
+                const res = await api('carta.php?bartender_id=' + encodeURIComponent(id));
+                CARTAS[id] = res.ok ? res.tragos : [];
+                panel.innerHTML = `
+                    <div class="fila"><span>Horas de servicio</span>
+                        <input class="cant" type="number" name="horas[${id}]" min="1" max="24" step="0.5" value="4"></div>
+                    ${CARTAS[id].length
+                        ? '<p class="chico" style="margin:8px 0 4px;">¿Cuántos de cada trago querés?</p>' + CARTAS[id].map(t => `
+                            <div class="fila"><span>🍹 ${esc(t.nombre)} — ${precio(t.precio)} c/u
+                                ${t.descripcion ? `<br><small>${esc(t.descripcion)}</small>` : ''}</span>
+                                <input class="cant" type="number" name="tragos[${id}][${t.id}]" min="0" max="5000" value="0"></div>`).join('')
+                        : '<p class="chico">Este bartender todavía no cargó su carta.</p>'}`;
+            }
+            // Los campos de un bartender no elegido no se envían
+            panel.querySelectorAll('input').forEach(i => i.disabled = !check.checked);
+            calcularTotal();
+        }
+
+        document.getElementById('lista-bartenders').addEventListener('change', e => {
+            if (e.target.classList.contains('elegir-bartender')) abrirPanel(e.target);
+        });
+
+        // ------------------------------------------------------------- total
+        function calcularTotal() {
+            let total = 0;
+            const datos = new FormData(form);
+            for (const [clave, valor] of datos) {
+                const n = Number(valor) || 0;
+                let m;
+                if ((m = clave.match(/^packs\[(\d+)\]$/)) && PACKS[m[1]]) total += n * PACKS[m[1]].precio;
+                if ((m = clave.match(/^horas\[(\d+)\]$/)) && BARTENDERS[m[1]]) total += n * BARTENDERS[m[1]].precio_hora;
+                if ((m = clave.match(/^tragos\[(\d+)\]\[(\d+)\]$/))) {
+                    const t = (CARTAS[m[1]] || []).find(x => String(x.id) === m[2]);
+                    if (t) total += n * t.precio;
+                }
+            }
+            document.getElementById('total').textContent = precio(total);
+        }
+        form.addEventListener('input', calcularTotal);
+
+        // ------------------------------------------------------------- mis reservas
+        async function cargarMisReservas() {
+            const res = await api('reservas.php');
+            const caja = document.getElementById('lista-mis-reservas');
+            if (!res.ok) { caja.innerHTML = `<span class="chico">${esc(res.mensaje)}</span>`; return; }
+            if (!res.reservas.length) { caja.innerHTML = '<span class="chico">Todavía no reservaste ningún evento.</span>'; return; }
+
+            caja.innerHTML = res.reservas.map(r => `
+                <div class="reserva">
+                    <div class="reserva-cab">
+                        <strong>${esc(TIPOS[r.tipo_evento] || r.tipo_evento)} · ${esc(r.fecha)} ${esc(r.hora.slice(0, 5))}</strong>
+                        <span class="estado ${esc(r.estado)}">${esc(r.estado)}</span>
+                    </div>
+                    <p class="chico">📍 ${esc(r.direccion)} · 👥 ${esc(r.cantidad_personas)} personas</p>
+                    ${r.packs.map(p => `<p>🍾 ${esc(p.cantidad)} × ${esc(p.nombre)} <span class="chico">${precio(p.precio_unitario)} c/u</span></p>`).join('')}
+                    ${r.bartenders.map(b => `<p>🧑‍🍳 ${esc(b.nombre)} ${esc(b.apellido)} · ${esc(b.horas)} h
+                        ${b.tragos.length ? `<span class="chico">(${b.tragos.map(t => esc(t.cantidad) + ' ' + esc(t.nombre)).join(', ')})</span>` : ''}
+                        <span class="estado ${esc(b.estado)}">${b.estado === 'pendiente' ? 'esperando respuesta' : esc(b.estado)}</span></p>`).join('')}
+                    <div class="reserva-cab" style="margin-top:10px;margin-bottom:0;">
+                        <strong>Total: ${precio(r.total)}</strong>
+                        ${r.estado === 'pendiente' ? `<button class="btn btn-secondary cancelar" data-id="${r.id}" style="width:auto;padding:8px 14px;">Cancelar</button>` : ''}
+                    </div>
+                </div>`).join('');
+        }
+
+        document.getElementById('lista-mis-reservas').addEventListener('click', async e => {
+            const b = e.target.closest('.cancelar');
+            if (!b || !confirm('¿Cancelar esta reserva?')) return;
+            const res = await api('reservas.php', { accion: 'cancelar', id: b.dataset.id });
+            alert(res.mensaje);
+            cargarMisReservas();
+            cargarPacks();
+        });
+
+        // ------------------------------------------------------------- inicio
+        protegerPagina().then(usuario => {
+            if (!usuario) return;
+            form.email.value = usuario.email;
+            form.telefono.value = usuario.telefono || '';
+            form.fecha.min = new Date().toLocaleDateString('en-CA');
+            cargarPacks();
+            cargarBartenders();
+            cargarMisReservas();
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const boton = form.querySelector('button[type=submit]');
+                boton.disabled = true;
+                const res = await api('reservas.php', new FormData(form));
+                boton.disabled = false;
+                alert(res.mensaje);
+                if (res.ok) {
+                    history.replaceState(null, '', 'reservas.html');
+                    parametros.delete('pack');
+                    parametros.delete('bartender');
+                    form.reset();
+                    form.email.value = usuario.email;
+                    form.telefono.value = usuario.telefono || '';
+                    document.querySelectorAll('.panel-bartender').forEach(p => { p.hidden = true; p.querySelectorAll('input').forEach(i => i.disabled = true); });
+                    cargarPacks();
+                    cargarMisReservas();
+                    document.getElementById('mis-reservas').scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
