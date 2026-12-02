@@ -53,7 +53,7 @@
     <header class="navbar">
         <div class="navbar-container">
             <div class="navbar-logo">
-                <h2>🍹 </h2>
+                <h2>🍹 Mix Fiesta</h2>
             </div>
             <ul class="navbar-menu">
                 <li><a href="inicio.html" class="navbar-link">inicio</a></li>
@@ -78,6 +78,7 @@
             <button class="tab" data-tab="cartas">Cartas</button>
             <button class="tab" data-tab="comentarios">Comentarios <span class="num" id="n-comentarios" hidden></span></button>
             <button class="tab" data-tab="usuarios">Usuarios</button>
+            <button class="tab" data-tab="seguridad">Seguridad</button>
         </nav>
 
         <!-- RESUMEN -->
@@ -169,6 +170,19 @@
         <!-- CARTAS -->
         <section class="panel" id="panel-cartas">
             <h2>🍸 Cartas de tragos</h2>
+            <form class="barra" id="filtro-cartas">
+                <label>Estado
+                    <select name="estado">
+                        <option value="">Todas</option>
+                        <option value="visible">Visibles</option>
+                        <option value="oculto">Ocultas</option>
+                    </select>
+                </label>
+                <label>Buscar
+                    <input name="buscar" placeholder="Trago o bartender" maxlength="100">
+                </label>
+                <button class="b pri" type="submit">Filtrar</button>
+            </form>
             <div id="tabla-cartas"></div>
         </section>
 
@@ -196,6 +210,37 @@
                 <button class="b pri" type="submit">Buscar</button>
             </form>
             <div id="tabla-usuarios"></div>
+        </section>
+
+        <!-- SEGURIDAD -->
+        <section class="panel" id="panel-seguridad">
+            <h2>🛡️ Filtros de seguridad</h2>
+            <p class="chico" style="margin-bottom:18px;">
+                Las palabras prohibidas se controlan en nombres de usuario, comentarios, cartas y correos.
+                Los dominios permitidos definen qué correos pueden registrarse y reservar.
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;">
+                <div>
+                    <h3 style="margin-bottom:10px;">Palabras prohibidas</h3>
+                    <form class="barra" id="form-palabra">
+                        <label>Agregar palabra
+                            <input name="palabra" placeholder="ej: insulto" maxlength="60" required>
+                        </label>
+                        <button class="b ok" type="submit">Agregar</button>
+                    </form>
+                    <div id="tabla-palabras"></div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom:10px;">Dominios de correo permitidos</h3>
+                    <form class="barra" id="form-dominio">
+                        <label>Agregar dominio
+                            <input name="dominio" placeholder="ej: escuela.edu.ar" maxlength="100" required>
+                        </label>
+                        <button class="b ok" type="submit">Agregar</button>
+                    </form>
+                    <div id="tabla-dominios"></div>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -270,7 +315,9 @@
                 ['packs', 'Packs sin stock', r.packs_sin_stock],
                 ['inventario', 'Productos con bajo stock', r.productos_bajo_stock],
                 ['cvs', 'CVs por revisar', r.cv_pendientes],
+                ['cartas', 'Tragos publicados', r.tragos_visibles],
                 ['comentarios', 'Comentarios reportados', r.comentarios_reportados],
+                ['seguridad', 'Filtros de seguridad', `${r.palabras_prohibidas} palabras · ${r.dominios_permitidos} dominios`],
                 ['usuarios', 'Usuarios registrados', r.usuarios],
             ];
             $('tarjetas-resumen').innerHTML = items.map(([tab, texto, n]) =>
@@ -523,19 +570,23 @@
         //  Cartas
         // =============================================================
         cargadores.cartas = async () => {
-            const res = await api(MOD + '?seccion=cartas');
+            const res = await api(MOD + '?seccion=cartas&' + filtros('filtro-cartas'));
             if (!res.ok) { $('tabla-cartas').innerHTML = esc(res.mensaje); return; }
             $('tabla-cartas').innerHTML = tabla(
-                ['Trago', 'Bartender', 'Precio', 'Estado', 'Acciones'],
+                ['', 'Trago', 'Bartender', 'Categoría', 'Precio', 'Estado', 'Acciones'],
                 res.tragos.map(t => `<tr class="${t.visible == 1 ? '' : 'inactivo'}">
+                    <td>${t.imagen_url ? `<img class="foto-mini" src="${esc(urlImagen(t.imagen_url))}" alt="">` : '<span class="chico">—</span>'}</td>
                     <td><strong>${esc(t.nombre)}</strong><br><span class="chico">${esc(t.descripcion)}</span></td>
                     <td>${esc(t.bartender)}</td>
+                    <td>${esc(t.categoria || 'Sin categoría')}</td>
                     <td>${precio(t.precio)}</td>
                     <td>${estado(t.visible == 1 ? 'visible' : 'oculto')}</td>
                     <td>${boton(t.visible == 1 ? 'Ocultar' : 'Mostrar', MOD, { accion: 'carta_visible', id: t.id, visible: t.visible == 1 ? 0 : 1 })}
                         ${boton('Borrar', MOD, { accion: 'carta_borrar', id: t.id }, { clase: 'mal', confirmar: '¿Borrar este trago?' })}</td>
                 </tr>`), 'Ningún bartender cargó tragos todavía.');
         };
+        $('filtro-cartas').addEventListener('submit', e => { e.preventDefault(); cargadores.cartas(); });
+        $('filtro-cartas').addEventListener('change', () => cargadores.cartas());
 
         // =============================================================
         //  Comentarios
@@ -581,6 +632,54 @@
                 </tr>`), 'No se encontraron usuarios.');
         };
         $('filtro-usuarios').addEventListener('submit', e => { e.preventDefault(); cargadores.usuarios(); });
+
+        // =============================================================
+        //  Seguridad: palabras prohibidas y dominios permitidos
+        // =============================================================
+        const URL_SEGURIDAD = 'admin/validaciones.php';
+
+        cargadores.seguridad = async () => {
+            const res = await api(URL_SEGURIDAD);
+            if (!res.ok) {
+                $('tabla-palabras').innerHTML = esc(res.mensaje);
+                $('tabla-dominios').innerHTML = esc(res.mensaje);
+                return;
+            }
+
+            $('tabla-palabras').innerHTML = tabla(
+                ['Palabra', 'Acciones'],
+                res.palabras.map(p => `<tr>
+                    <td>${esc(p.palabra)}</td>
+                    <td>${boton('Quitar', URL_SEGURIDAD, { accion: 'palabra_borrar', id: p.id },
+                        { clase: 'mal', confirmar: `¿Quitar "${p.palabra}" del filtro?` })}</td>
+                </tr>`), 'No hay palabras prohibidas cargadas.');
+
+            $('tabla-dominios').innerHTML = tabla(
+                ['Dominio', 'Acciones'],
+                res.dominios.map(d => `<tr>
+                    <td>@${esc(d.dominio)}</td>
+                    <td>${boton('Quitar', URL_SEGURIDAD, { accion: 'dominio_borrar', id: d.id },
+                        { clase: 'mal', confirmar: `¿Quitar @${d.dominio} de los dominios permitidos?` })}</td>
+                </tr>`), 'No hay dominios permitidos cargados.');
+        };
+
+        $('form-palabra').addEventListener('submit', async e => {
+            e.preventDefault();
+            const datos = new FormData(e.target);
+            datos.append('accion', 'palabra_crear');
+            const res = await api(URL_SEGURIDAD, datos);
+            alert(res.mensaje);
+            if (res.ok) { e.target.reset(); recargar(); }
+        });
+
+        $('form-dominio').addEventListener('submit', async e => {
+            e.preventDefault();
+            const datos = new FormData(e.target);
+            datos.append('accion', 'dominio_crear');
+            const res = await api(URL_SEGURIDAD, datos);
+            alert(res.mensaje);
+            if (res.ok) { e.target.reset(); recargar(); }
+        });
 
         // =============================================================
         //  Inicio: solo administradores

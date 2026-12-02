@@ -67,6 +67,7 @@ CREATE TABLE bartenders (
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_bartenders_busqueda ON bartenders (estado, experiencia_anios, precio_hora);
+CREATE INDEX idx_bartenders_nombre   ON bartenders (estado, nombre, apellido);
 
 -- ---------------------------------------------------------------------
 -- 3. CATEGORÍAS (de productos del inventario y de tragos de las cartas)
@@ -141,6 +142,9 @@ CREATE TABLE carta_tragos (
     REFERENCES categorias(id) ON DELETE SET NULL,
   CONSTRAINT chk_carta_precio CHECK (precio >= 0)
 ) ENGINE=InnoDB;
+
+CREATE INDEX idx_carta_bartender ON carta_tragos (bartender_id, visible);
+CREATE INDEX idx_carta_busqueda  ON carta_tragos (visible, categoria_id, precio);
 
 -- ---------------------------------------------------------------------
 -- 7. RESERVAS DE EVENTOS (reservas.html)
@@ -343,10 +347,14 @@ INSERT INTO carta_tragos (bartender_id, categoria_id, nombre, descripcion, preci
   (5, 4, 'Destornillador',   'Vodka y jugo de naranja.',               2500);
 
 INSERT INTO dominios_permitidos (dominio) VALUES
-  ('gmail.com'), ('hotmail.com'), ('outlook.com'), ('yahoo.com');
+  ('gmail.com'), ('hotmail.com'), ('outlook.com'), ('yahoo.com'),
+  ('icloud.com'), ('live.com'), ('protonmail.com'),
+  ('escuela.edu.ar'), ('instituto.edu.ar'), ('universidad.edu.ar');
 
 INSERT INTO palabras_prohibidas (palabra) VALUES
-  ('boludo'), ('pelotudo'), ('idiota'), ('estupido'), ('imbecil');
+  ('boludo'), ('boluda'), ('pelotudo'), ('pelotuda'), ('idiota'), ('estupido'), ('estupida'),
+  ('imbecil'), ('mierda'), ('puto'), ('puta'), ('forro'), ('forra'), ('tarado'), ('tarada'),
+  ('mogolico'), ('mogolica'), ('gil'), ('cornudo'), ('cornuda');
 
 -- =====================================================================
 --  ADMIN: registrate normalmente desde registrar.html y después corré:

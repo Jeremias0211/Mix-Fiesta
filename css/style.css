@@ -202,6 +202,8 @@ body{
     font-weight: 800;
     margin-bottom: 35px;
     background: linear-gradient(to right, #fff, #c4b5fd);
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -232,6 +234,7 @@ main h1 {
     margin-bottom: 2rem;
     background: linear-gradient(to right, var(--primary), var(--accent));
     -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -462,6 +465,11 @@ main h1 {
 }
 
 /* =========================================
+   UTILIDADES
+========================================= */
+[hidden]{ display: none !important; }
+
+/* =========================================
    NAVBAR
 ========================================= */
 .navbar{
@@ -485,7 +493,10 @@ main h1 {
 .navbar-logo h2{
     font-size: 28px;
     font-weight: 800;
+    white-space: nowrap;
     background: linear-gradient(to right, #fff, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 
@@ -504,6 +515,7 @@ main h1 {
     font-size: 13px;
     font-weight: 700;
     letter-spacing: .5px;
+    white-space: nowrap;
 }
 
 .navbar-link:hover{
@@ -584,8 +596,7 @@ main h1 {
     font-size: 52px;
     margin-bottom: 55px;
     font-weight: 900;
-    background: linear-gradient(to right, #fff, #c4b5fd);
-    -webkit-text-fill-color: transparent;
+    color: #c4b5fd;
 }
 
 /* =========================================
@@ -701,6 +712,24 @@ main h1 {
 /* =========================================
    RESPONSIVE
 ========================================= */
+@media(max-width: 960px){
+
+    .navbar-container{
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 20px;
+    }
+
+    .navbar-menu{
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .index-section{
+        top: 140px;
+    }
+}
+
 @media(max-width: 768px){
 
     .navbar-container{

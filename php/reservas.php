@@ -15,6 +15,7 @@
 // =====================================================================
 require __DIR__ . '/auth.php';
 require __DIR__ . '/lib_reservas.php';
+require __DIR__ . '/validaciones.php';
 requerirMetodo('GET', 'POST');
 $usuario = requerirLogin();
 
@@ -77,7 +78,7 @@ function mapaEnteros($valores, int $maximo): array
 }
 
 $nombre      = texto('nombre_completo', 120);
-$email       = texto('email', 120);
+$email       = mb_strtolower(texto('email', 120));
 $telefono    = texto('telefono', 25);
 $fecha       = texto('fecha', 10);
 $hora        = texto('hora', 5);
@@ -97,6 +98,10 @@ if ($nombre === '' || $email === '' || $telefono === '' || $fecha === '' || $hor
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     responder(false, 'El email no es válido.', [], 400);
 }
+$error = validarEmailPermitido($pdo, $email);
+if ($error !== null) {
+    responder(false, $error, [], 400);
+}
 if (!preg_match('/^[0-9 +()-]{6,25}$/', $telefono)) {
     responder(false, 'El teléfono no es válido.', [], 400);
 }
@@ -114,6 +119,12 @@ if ($personas < 1 || $personas > 2000) {
 }
 if (!enLista($tipoEvento, TIPOS_EVENTO)) {
     responder(false, 'Tipo de evento inválido.', [], 400);
+}
+if ($comentarios !== '') {
+    $error = validarTextoSeguro($pdo, $comentarios, 'comentarios');
+    if ($error !== null) {
+        responder(false, $error, [], 400);
+    }
 }
 if (!$packs && !$bartenders) {
     responder(false, 'Elegí al menos un pack o un bartender para tu evento.', [], 400);

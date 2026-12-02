@@ -52,15 +52,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             responder(true, 'Bartenders.', ['bartenders' => $stmt->fetchAll()]);
 
         case 'cartas':
-            $filas = $pdo->query(
-                'SELECT ct.id, ct.nombre, ct.descripcion, ct.precio, ct.visible, ct.creado_en,
+            $where  = [];
+            $params = [];
+            if ($estado !== '') {
+                if (!enLista($estado, ['visible', 'oculto'])) {
+                    responder(false, 'Estado inválido.', [], 400);
+                }
+                $where[]  = 'ct.visible = ?';
+                $params[] = $estado === 'visible' ? 1 : 0;
+            }
+            $buscar = texto('buscar', 100);
+            if ($buscar !== '') {
+                $where[] = '(ct.nombre LIKE ? OR ct.descripcion LIKE ? OR CONCAT(b.nombre, " ", b.apellido) LIKE ?)';
+                array_push($params, "%$buscar%", "%$buscar%", "%$buscar%");
+            }
+            $stmt = $pdo->prepare(
+                'SELECT ct.id, ct.nombre, ct.descripcion, ct.precio, ct.imagen_url, ct.visible, ct.creado_en,
+                        ct.categoria_id, c.nombre AS categoria,
                         b.id AS bartender_id, CONCAT(b.nombre, " ", b.apellido) AS bartender
                    FROM carta_tragos ct
                    JOIN bartenders b ON b.id = ct.bartender_id
+                   LEFT JOIN categorias c ON c.id = ct.categoria_id
+                  ' . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . '
                   ORDER BY ct.creado_en DESC
                   LIMIT 500'
-            )->fetchAll();
-            responder(true, 'Cartas.', ['tragos' => $filas]);
+            );
+            $stmt->execute($params);
+            responder(true, 'Cartas.', ['tragos' => $stmt->fetchAll()]);
 
         case 'comentarios':
             $where  = '';
@@ -120,11 +138,15 @@ function verificarFila(PDOStatement $stmt, string $que): void
 // Borra un archivo subido (solo dentro de uploads/)
 function borrarArchivo(?string $ruta): void
 {
-    if ($ruta && str_starts_with($ruta, 'uploads/')) {
-        $completa = dirname(__DIR__, 2) . '/' . $ruta;
-        if (is_file($completa)) {
-            unlink($completa);
-        }
+    if (!$ruta || !str_starts_with($ruta, 'uploads/')) {
+        return;
+    }
+    $base = realpath(dirname(__DIR__, 2) . '/uploads');
+    $completa = realpath(dirname(__DIR__, 2) . '/' . $ruta);
+    if ($base !== false && $completa !== false
+        && str_starts_with($completa, $base . DIRECTORY_SEPARATOR)
+        && is_file($completa)) {
+        unlink($completa);
     }
 }
 
@@ -164,6 +186,9 @@ switch ($accion) {
         if (!$bartender) {
             responder(false, 'El bartender no existe.', [], 404);
         }
+        $stmt = $pdo->prepare('SELECT imagen_url FROM carta_tragos WHERE bartender_id = ? AND imagen_url IS NOT NULL');
+        $stmt->execute([$id]);
+        $imagenesCarta = $stmt->fetchAll(PDO::FETCH_COLUMN);
         try {
             $pdo->beginTransaction();
             $pdo->prepare('DELETE FROM bartenders WHERE id = ?')->execute([$id]);
@@ -181,6 +206,9 @@ switch ($accion) {
         }
         borrarArchivo($bartender['foto_url']);
         borrarArchivo($bartender['cv_url']);
+        foreach ($imagenesCarta as $imagen) {
+            borrarArchivo($imagen);
+        }
         responder(true, 'Bartender borrado (con su carta, calificaciones y comentarios).');
 
     // ----------------------------------------------------------- Cartas
@@ -195,9 +223,13 @@ switch ($accion) {
         responder(true, $visible ? 'Trago visible.' : 'Trago oculto.');
 
     case 'carta_borrar':
+        $stmt = $pdo->prepare('SELECT imagen_url FROM carta_tragos WHERE id = ?');
+        $stmt->execute([$id]);
+        $imagen = $stmt->fetchColumn();
         $stmt = $pdo->prepare('DELETE FROM carta_tragos WHERE id = ?');
         $stmt->execute([$id]);
         verificarFila($stmt, 'el trago');
+        borrarArchivo($imagen ?: null);
         responder(true, 'Trago borrado.');
 
     // ----------------------------------------------------------- Comentarios

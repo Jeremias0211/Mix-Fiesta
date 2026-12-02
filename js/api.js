@@ -77,6 +77,15 @@ function precio(valor) {
     return '$' + Number(valor).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 }
 
+// Retrasa una función hasta que el usuario deja de escribir (buscadores).
+function debounce(fn, ms = 300) {
+    let timer;
+    return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), ms);
+    };
+}
+
 // Usuario logueado (lo completa protegerPagina)
 let USUARIO = null;
 let MI_BARTENDER = null;

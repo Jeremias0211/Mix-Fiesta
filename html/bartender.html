@@ -6,400 +6,643 @@
     <title>Bartenders - Mix Fiesta</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
-        /* Elementos nuevos conectados al backend */
-        .filtros { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-bottom:2rem; }
+        /* Buscadores y carta */
+        .filtros { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:flex-end; margin-bottom:1.5rem; }
         .filtros label { display:flex; flex-direction:column; gap:4px; font-size:.8rem; text-transform:uppercase; letter-spacing:1px; color:#d1d5db; }
-        .filtros input, .filtros select, .mi-carta input, .detalle textarea {
-            padding:.5rem .7rem; border-radius:8px; border:1px solid rgba(255,255,255,.15);
+        .filtros input, .filtros select, .mi-carta input, .mi-carta select, .mi-carta textarea, .detalle textarea {
+            padding:.55rem .75rem; border-radius:10px; border:1px solid rgba(255,255,255,.15);
             background:rgba(0,0,0,.35); color:#fff; font-size:.95rem; }
-        .filtros select option { background:#111827; }
+        .filtros input[type=number] { width:120px; }
+        .filtros select option, .mi-carta select option { background:#111827; }
+        .btn-filtro { padding:.6rem 1.1rem; border-radius:10px; border:none; cursor:pointer; font-weight:700;
+            background:linear-gradient(135deg, var(--primary), var(--secondary)); color:#fff; }
+        .btn-filtro.secundario { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); }
+        .contador { text-align:center; color:#9ca3af; font-size:.9rem; margin-bottom:1rem; }
+        .resultado-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:20px; margin-bottom:2.5rem; }
+        .trago-card { background:var(--dark-card); border:1px solid rgba(255,255,255,.1); border-radius:16px;
+            overflow:hidden; display:flex; flex-direction:column; }
+        .trago-card-img { height:150px; background:rgba(124,77,255,.15); display:flex; align-items:center; justify-content:center; }
+        .trago-card-img img { width:100%; height:100%; object-fit:cover; }
+        .trago-card-img .icono { font-size:3.5rem; }
+        .trago-card-info { padding:1rem; display:flex; flex-direction:column; gap:.35rem; flex:1; }
+        .trago-card-info h3 { color:var(--accent); font-size:1.15rem; }
+        .trago-precio { font-size:1.4rem; font-weight:900; color:#c4b5fd; margin-top:auto; }
+        .trago-acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:.5rem; }
+        .chip { display:inline-block; background:rgba(124,77,255,.25); color:#ddd6fe; border-radius:999px;
+            padding:2px 9px; font-size:.72rem; font-weight:700; width:fit-content; }
+        .chip.oculto { background:rgba(107,114,128,.4); color:#e5e7eb; }
         .votos { font-size:.85rem; color:#d1d5db; margin-left:.3rem; }
         .star-btn { background:none; border:none; color:gold; font-size:1.3rem; cursor:pointer; }
         .calificar-container { margin-top:.6rem; }
-        .btn-chico { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.2);
-            border-radius:8px; padding:.35rem .8rem; cursor:pointer; font-size:.85rem; margin-top:.6rem; }
+        .btn-chico { display:inline-block; background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.2);
+            border-radius:8px; padding:.35rem .8rem; cursor:pointer; font-size:.85rem; margin-top:.6rem; text-decoration:none; }
         .btn-chico:hover { background:rgba(124,77,255,.4); }
         .detalle { width:100%; text-align:left; margin-top:1rem; border-top:1px solid rgba(255,255,255,.1); padding-top:.8rem; }
         .detalle h3 { font-size:1rem; color:var(--accent); margin:.6rem 0 .3rem; }
         .detalle li { list-style:none; font-size:.9rem; margin:.3rem 0; }
         .detalle textarea { width:100%; min-height:60px; margin-top:.4rem; }
-        .comentario-meta { color:#9ca3af; font-size:.75rem; }
+        .comentario-meta { color:#9ca3af; font-size:.78rem; }
         .link-mini { background:none; border:none; color:#9ca3af; cursor:pointer; font-size:.75rem; text-decoration:underline; }
-        .mi-carta { background:var(--dark-card); border-radius:16px; padding:1.5rem; margin-bottom:2rem; }
-        .mi-carta h2 { color:var(--accent); margin-bottom:1rem; }
-        .mi-carta form { display:flex; flex-wrap:wrap; gap:8px; margin-top:1rem; }
-        .mi-carta li { list-style:none; display:flex; justify-content:space-between; gap:1rem; padding:.4rem 0; border-bottom:1px solid rgba(255,255,255,.08); }
+        .mi-carta { background:var(--dark-card); border-radius:16px; padding:1.5rem; margin-bottom:2rem; border:1px solid rgba(255,255,255,.1); }
+        .mi-carta h2 { color:var(--accent); margin-bottom:.5rem; }
+        .mi-carta .form-carta { display:flex; flex-wrap:wrap; gap:8px; margin:1rem 0; align-items:flex-end; }
+        .mi-carta .form-carta .ancho { flex:1 1 220px; }
+        .file-picker { display:inline-flex; align-items:center; gap:8px; padding:.3rem .5rem; border-radius:10px;
+            border:1px solid rgba(255,255,255,.15); background:rgba(0,0,0,.35); cursor:pointer; min-height:40px; }
+        .file-picker input[type=file] { display:none; }
+        .file-picker-btn { padding:.4rem .8rem; border-radius:8px; font-weight:700; font-size:.8rem; white-space:nowrap;
+            background:linear-gradient(135deg, var(--primary), var(--secondary)); color:#fff; }
+        .file-picker-name { font-size:.75rem; color:#9ca3af; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .lista-carta { display:flex; flex-direction:column; gap:.7rem; }
+        .carta-item { list-style:none; display:flex; gap:.8rem; align-items:center; padding:.6rem;
+            border:1px solid rgba(255,255,255,.08); border-radius:12px; background:rgba(0,0,0,.15); }
+        .carta-item-img { width:64px; height:64px; flex:0 0 64px; border-radius:10px; overflow:hidden;
+            display:flex; align-items:center; justify-content:center; background:rgba(124,77,255,.2); font-size:1.8rem; }
+        .carta-item-img img { width:100%; height:100%; object-fit:cover; }
+        .carta-item-info { flex:1; min-width:0; }
+        .carta-item-acciones { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
         .aviso { text-align:center; color:#d1d5db; margin:1rem 0; }
+        @media (max-width: 640px) {
+            .carta-item { flex-wrap:wrap; }
+            .carta-item-acciones { justify-content:flex-start; width:100%; }
+        }
     </style>
 </head>
 <body>
     <header class="navbar">
-
         <div class="navbar-container">
-
-            <div class="navbar-logo">
-                <h2>🍹 </h2>
-            </div>
-
+            <div class="navbar-logo"><h2>🍹 Mix Fiesta</h2></div>
             <ul class="navbar-menu">
-                <li>
-                    <a href="inicio.html" class="navbar-link">
-                        inicio
-                    </a>
-                </li>
-
-                <li>
-                    <a href="botellas.html" class="navbar-link">
-                        Packs y Promos
-                    </a>
-                </li>
-
-                <li>
-                    <a href="reservas.html" class="navbar-link">
-                        Reservar
-                    </a>
-                </li>
-
-                <li>
-                    <a href="bartender.html" class="navbar-link">
-                        Bartenders
-                    </a>
-                </li>
-
-                <li>
-                    <a href="../php/logout.php" class="navbar-link cerrar-sesion">
-                        Cerrar Sesión
-                    </a>
-                </li>
-
+                <li><a href="inicio.html" class="navbar-link">inicio</a></li>
+                <li><a href="botellas.html" class="navbar-link">Packs y Promos</a></li>
+                <li><a href="reservas.html" class="navbar-link">Reservar</a></li>
+                <li><a href="bartender.html" class="navbar-link">Bartenders</a></li>
+                <li><a href="../php/logout.php" class="navbar-link cerrar-sesion">Cerrar Sesión</a></li>
             </ul>
-
         </div>
-
     </header>
 
-<main style="padding: 2rem; max-width: 800px; margin: auto;">
-    <h1>Bartenders</h1>
+    <main class="main-container" style="max-width:1200px;">
+        <!-- Solo lo ve un bartender aprobado: su propia carta de tragos -->
+        <section class="mi-carta" data-rol="bartender" id="mi-carta">
+            <h2>🍸 Mi carta de tragos</h2>
+            <p class="comentario-meta">Subí tus tragos con foto, nombre, descripción y precio. Los clientes los ven en tu carta pública y pueden pedirlos para su evento.</p>
 
-    <!-- Solo lo ve un bartender aprobado: su propia carta de tragos -->
-    <section class="mi-carta" data-rol="bartender" id="mi-carta">
-        <h2>🍸 Mi carta de tragos</h2>
-        <ul id="mi-carta-lista"></ul>
-        <form id="mi-carta-form">
-            <input name="nombre" placeholder="Nombre del trago" maxlength="100" required>
-            <input name="descripcion" placeholder="Descripción" maxlength="255">
-            <input name="precio" type="number" min="0" step="0.01" placeholder="Precio por trago" required style="width:150px">
-            <button type="submit" class="btn-chico" style="margin-top:0">Agregar</button>
-        </form>
-    </section>
+            <form class="form-carta" id="mi-carta-form" enctype="multipart/form-data">
+                <input type="hidden" name="id">
+                <input class="ancho" name="nombre" placeholder="Nombre del trago" maxlength="100" required>
+                <input class="ancho" name="descripcion" placeholder="Descripción (ingredientes, estilo...)" maxlength="255">
+                <input name="precio" type="number" min="0" step="0.01" placeholder="Precio" required style="width:130px">
+                <select name="categoria_id" id="mi-carta-categoria" style="min-width:180px;">
+                    <option value="">Sin categoría</option>
+                </select>
+                <label class="file-picker" title="Imagen del trago (JPG, PNG o WEBP)">
+                    <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp">
+                    <span class="file-picker-btn">📷 Elegir imagen</span>
+                    <span class="file-picker-name" id="file-picker-name">Sin imagen</span>
+                </label>
+                <label class="comentario-meta" id="quitar-imagen-label" hidden style="flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;">
+                    <input type="checkbox" name="quitar_imagen" value="1" style="width:auto;"> Quitar imagen actual
+                </label>
+                <span class="comentario-meta" id="imagen-actual"></span>
+                <button type="submit" class="btn-chico" id="btn-guardar-trago" style="margin-top:0">Agregar trago</button>
+                <button type="button" class="btn-chico" id="btn-cancelar-trago" hidden style="margin-top:0">Cancelar edición</button>
+            </form>
 
-    <!-- Solo lo ve un bartender: pedidos de clientes para ir a su evento -->
-    <section class="mi-carta" data-rol="bartender" id="solicitudes">
-        <h2>📩 Solicitudes de eventos</h2>
-        <div id="lista-solicitudes"><p class="comentario-meta">Cargando...</p></div>
-    </section>
+            <ul id="mi-carta-lista" class="lista-carta"></ul>
+        </section>
 
-    <!-- Buscador -->
-    <div class="filtros">
-        <label>Experiencia mínima
-            <input type="number" id="f-exp" min="0" placeholder="años" style="width:110px">
-        </label>
-        <label>Precio máximo
-            <input type="number" id="f-precio" min="0" placeholder="$/hora" style="width:110px">
-        </label>
-        <label>Ordenar por
-            <select id="f-orden">
-                <option value="estrellas">Mejor calificados</option>
-                <option value="precio">Más baratos</option>
-                <option value="experiencia">Más experiencia</option>
-            </select>
-        </label>
-    </div>
-
-    <div id="bartender-cards" class="bartender-cards">
-        <p class="aviso">Cargando bartenders...</p>
-    </div>
-
-    <p class="aviso" id="estado-cv" style="display:none"></p>
-    <button id="agregar-cv-btn" style="margin-top: 2rem; padding: 0.5rem 1rem; font-size: 1rem;">Agregar CV de Bartender</button>
-    <form id="cv-form" style="display:none; margin-top:2rem; border:1px solid #ccc; padding:1rem; border-radius:8px; background:#fafafa;" enctype="multipart/form-data">
-        <h2>Agregar CV</h2>
-        <label>Nombre:<br><input type="text" name="nombre" maxlength="60" required></label><br><br>
-        <label>Apellido:<br><input type="text" name="apellido" maxlength="60" required></label><br><br>
-        <label>Edad:<br><input type="number" name="edad" min="18" max="99" required></label><br><br>
-        <label>DNI:<br><input type="text" name="dni" inputmode="numeric" pattern="[0-9.]{7,11}" required></label><br><br>
-        <label>Tiempo de experiencia (años):<br><input type="number" name="experiencia" min="0" required></label><br><br>
-        <label>Precio por hora:<br><input type="number" name="precio" min="1" step="0.01" required></label><br><br>
-        <label>Foto/CV (imagen o PDF, máx. 5 MB):<br><input type="file" name="cv" accept="image/jpeg,image/png,image/webp,application/pdf" required></label><br><br>
-        <button type="submit">Enviar</button>
-        <button type="button" id="cancelar-cv-btn">Cancelar</button>
-    </form>
-</main>
-
-<footer class="footer" style="margin-top: 60px; padding: 30px; text-align: center; background: rgba(0,0,0,0.35); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.06); color: #d1d5db; font-weight: 600;">
-    <p>© 2026 CallaMucho - Todos los derechos reservados.</p>
-</footer>
-
-<script src="../js/api.js"></script>
-<script>
-    const tarjetas = document.getElementById('bartender-cards');
-
-    // ----------------------------------------------------------- listado
-    function estrellasHtml(promedio) {
-        const llenas = Math.round(Number(promedio));
-        return llenas ? '⭐️'.repeat(llenas) : '<span class="votos">Sin calificaciones</span>';
-    }
-
-    function tarjetaBartender(b) {
-        const foto = b.foto_url
-            ? `<img src="${esc(urlImagen(b.foto_url))}" alt="${esc(b.nombre)} ${esc(b.apellido)}" />`
-            : '<span style="font-size:2.5rem">🍸</span>';
-        const mi = Number(b.mi_calificacion) || 0;
-        const botonesEstrellas = [1, 2, 3, 4, 5].map(n =>
-            `<button class="star-btn" data-star="${n}">${n <= mi ? '★' : '☆'}</button>`).join('');
-
-        return `
-        <div class="bartender-card" data-id="${b.id}">
-            <div class="bartender-card-img">${foto}</div>
-            <div class="bartender-card-info">
-                <h2>${esc(b.nombre)} ${esc(b.apellido)}</h2>
-                <div class="bartender-stars">${estrellasHtml(b.promedio_estrellas)}
-                    ${b.cantidad_votos > 0 ? `<span class="votos">${esc(b.promedio_estrellas)} (${b.cantidad_votos} voto${b.cantidad_votos == 1 ? '' : 's'})</span>` : ''}
-                </div>
-                <p><strong>Edad:</strong> ${esc(b.edad)}</p>
-                <p><strong>Experiencia:</strong> ${esc(b.experiencia_anios)} año${b.experiencia_anios == 1 ? '' : 's'}</p>
-                <p><strong>Precio por hora:</strong> ${precio(b.precio_hora)}</p>
-                ${b.es_mio ? '<p class="aviso">(Este sos vos)</p>' : `
-                <button class="reservar-btn">Reservar Bartender</button>
-                <div class="calificar-container">
-                    <span>Calificar:</span>
-                    <span class="rating-stars">${botonesEstrellas}</span>
-                </div>`}
-                <button class="btn-chico ver-detalle">Ver carta (${b.cantidad_tragos}) y comentarios (${b.cantidad_comentarios})</button>
-                <div class="detalle" style="display:none"></div>
+        <!-- Buscador de bartenders -->
+        <section class="buscador">
+            <h1 class="section-title">🍸 Bartenders</h1>
+            <form class="filtros" id="filtro-bartenders">
+                <label>Buscar
+                    <input name="q" placeholder="Nombre o apellido" maxlength="100">
+                </label>
+                <label>Experiencia mínima
+                    <input type="number" name="experiencia_min" min="0" max="99" placeholder="años">
+                </label>
+                <label>Precio desde
+                    <input type="number" name="precio_min" min="0" step="0.01" placeholder="$/hora">
+                </label>
+                <label>Precio hasta
+                    <input type="number" name="precio_max" min="0" step="0.01" placeholder="$/hora">
+                </label>
+                <label>Categoría de su carta
+                    <select name="categoria_id" id="f-categoria-bartenders">
+                        <option value="">Todas</option>
+                    </select>
+                </label>
+                <label>Ordenar por
+                    <select name="orden">
+                        <option value="estrellas">Mejor calificados</option>
+                        <option value="precio">Más baratos</option>
+                        <option value="precio_desc">Más caros</option>
+                        <option value="experiencia">Más experiencia</option>
+                        <option value="experiencia_asc">Menos experiencia</option>
+                        <option value="nombre">Nombre (A-Z)</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn-filtro">Buscar</button>
+                <button type="button" class="btn-filtro secundario" id="limpiar-bartenders">Limpiar</button>
+            </form>
+            <p class="contador" id="contador-bartenders"></p>
+            <div id="bartender-cards" class="bartender-cards">
+                <p class="aviso">Cargando bartenders...</p>
             </div>
-        </div>`;
-    }
+        </section>
 
-    async function cargarBartenders() {
-        const filtros = { orden: document.getElementById('f-orden').value };
-        const exp = document.getElementById('f-exp').value;
-        const pre = document.getElementById('f-precio').value;
-        if (exp !== '') filtros.experiencia_min = exp;
-        if (pre !== '') filtros.precio_max = pre;
+        <!-- Buscador de tragos -->
+        <section class="buscador" style="margin-top:2.5rem;">
+            <h1 class="section-title">🔎 Buscar tragos</h1>
+            <p class="contador">Filtrá por categoría, precio o nombre y descubrí qué puede preparar cada bartender.</p>
+            <form class="filtros" id="filtro-tragos">
+                <label>Buscar
+                    <input name="q" placeholder="Trago, ingrediente o bartender" maxlength="100">
+                </label>
+                <label>Categoría
+                    <select name="categoria_id" id="f-categoria-tragos">
+                        <option value="">Todas</option>
+                    </select>
+                </label>
+                <label>Precio desde
+                    <input type="number" name="precio_min" min="0" step="0.01" placeholder="$">
+                </label>
+                <label>Precio hasta
+                    <input type="number" name="precio_max" min="0" step="0.01" placeholder="$">
+                </label>
+                <label>Ordenar por
+                    <select name="orden">
+                        <option value="relevancia">Mejor valorados</option>
+                        <option value="precio_asc">Menor precio</option>
+                        <option value="precio_desc">Mayor precio</option>
+                        <option value="nombre">Nombre (A-Z)</option>
+                        <option value="nuevo">Más nuevos</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn-filtro">Buscar</button>
+                <button type="button" class="btn-filtro secundario" id="limpiar-tragos">Limpiar</button>
+            </form>
+            <p class="contador" id="contador-tragos"></p>
+            <div id="tragos-resultados" class="resultado-grid">
+                <p class="aviso">Cargando tragos...</p>
+            </div>
+        </section>
 
-        const res = await api('bartenders.php?' + new URLSearchParams(filtros));
-        if (!res.ok) {
-            tarjetas.innerHTML = `<p class="aviso">${esc(res.mensaje)}</p>`;
-            return;
-        }
-        tarjetas.innerHTML = res.bartenders.length
-            ? res.bartenders.map(tarjetaBartender).join('')
-            : '<p class="aviso">No hay bartenders con esos filtros.</p>';
-    }
+        <!-- Solo lo ve un bartender: pedidos de clientes para ir a su evento -->
+        <section class="mi-carta" data-rol="bartender" id="solicitudes" style="margin-top:2rem;">
+            <h2>📩 Solicitudes de eventos</h2>
+            <div id="lista-solicitudes"><p class="comentario-meta">Cargando...</p></div>
+        </section>
 
-    ['f-exp', 'f-precio', 'f-orden'].forEach(id =>
-        document.getElementById(id).addEventListener('change', cargarBartenders));
+        <p class="aviso" id="estado-cv" style="display:none"></p>
+        <button id="agregar-cv-btn" style="margin-top: 2rem; padding: 0.5rem 1rem; font-size: 1rem;">Agregar CV de Bartender</button>
+        <form id="cv-form" style="display:none; margin-top:2rem; border:1px solid #ccc; padding:1rem; border-radius:8px; background:#fafafa;" enctype="multipart/form-data">
+            <h2>Agregar CV</h2>
+            <label>Nombre:<br><input type="text" name="nombre" maxlength="60" required></label><br><br>
+            <label>Apellido:<br><input type="text" name="apellido" maxlength="60" required></label><br><br>
+            <label>Edad:<br><input type="number" name="edad" min="18" max="99" required></label><br><br>
+            <label>DNI:<br><input type="text" name="dni" inputmode="numeric" pattern="[0-9.]{7,11}" required></label><br><br>
+            <label>Tiempo de experiencia (años):<br><input type="number" name="experiencia" min="0" required></label><br><br>
+            <label>Precio por hora:<br><input type="number" name="precio" min="1" step="0.01" required></label><br><br>
+            <label>Foto/CV (imagen o PDF, máx. 5 MB):<br><input type="file" name="cv" accept="image/jpeg,image/png,image/webp,application/pdf" required></label><br><br>
+            <button type="submit">Enviar</button>
+            <button type="button" id="cancelar-cv-btn">Cancelar</button>
+        </form>
+    </main>
 
-    // ----------------------------------------------------------- carta + comentarios
-    async function cargarDetalle(card) {
-        const id = card.dataset.id;
-        const caja = card.querySelector('.detalle');
-        const [carta, coms] = await Promise.all([
-            api('carta.php?bartender_id=' + id),
-            api('comentarios.php?bartender_id=' + id),
-        ]);
+    <footer class="footer">
+        <p>© 2026 CallaMucho - Todos los derechos reservados.</p>
+    </footer>
 
-        const tragos = carta.ok && carta.tragos.length
-            ? carta.tragos.map(t => `<li>🍹 <strong>${esc(t.nombre)}</strong> — ${precio(t.precio)}
-                ${t.descripcion ? `<br><span class="comentario-meta">${esc(t.descripcion)}</span>` : ''}</li>`).join('')
-            : '<li class="comentario-meta">Todavía no cargó su carta.</li>';
+    <script src="../js/api.js"></script>
+    <script>
+        const tarjetas = document.getElementById('bartender-cards');
+        const resultadosTragos = document.getElementById('tragos-resultados');
+        let CATEGORIAS = [];
+        let MIS_TRAGOS = {};
 
-        const comentarios = coms.ok && coms.comentarios.length
-            ? coms.comentarios.map(c => `<li>
-                <span class="comentario-meta">${esc(c.username)} · ${esc(c.creado_en.slice(0, 10))}</span><br>
-                ${esc(c.texto)}
-                ${c.es_mio
-                    ? `<button class="link-mini borrar-com" data-id="${c.id}">borrar</button>`
-                    : `<button class="link-mini reportar-com" data-id="${c.id}">reportar</button>`}
-              </li>`).join('')
-            : '<li class="comentario-meta">Sin comentarios todavía.</li>';
-
-        caja.innerHTML = `
-            <h3>Carta de tragos</h3><ul>${tragos}</ul>
-            <h3>Comentarios</h3><ul>${comentarios}</ul>
-            <textarea maxlength="500" placeholder="Dejá tu comentario..."></textarea>
-            <button class="btn-chico enviar-com">Comentar</button>`;
-    }
-
-    // ----------------------------------------------------------- clicks en tarjetas
-    tarjetas.addEventListener('click', async (e) => {
-        const card = e.target.closest('.bartender-card');
-        if (!card) return;
-        const id = card.dataset.id;
-
-        if (e.target.closest('.reservar-btn')) {
-            window.location.href = 'reservas.html?bartender=' + encodeURIComponent(id);
-        }
-
-        const estrella = e.target.closest('.star-btn');
-        if (estrella) {
-            const n = Number(estrella.dataset.star);
-            const res = await api('bartenders.php', { accion: 'calificar', bartender_id: id, estrellas: n });
-            alert(res.mensaje);
-            if (res.ok) cargarBartenders();
-        }
-
-        if (e.target.closest('.ver-detalle')) {
-            const caja = card.querySelector('.detalle');
-            const abrir = caja.style.display === 'none';
-            caja.style.display = abrir ? '' : 'none';
-            if (abrir) cargarDetalle(card);
-        }
-
-        if (e.target.closest('.enviar-com')) {
-            const texto = card.querySelector('.detalle textarea').value.trim();
-            if (!texto) return;
-            const res = await api('comentarios.php', { accion: 'crear', bartender_id: id, texto });
-            if (!res.ok) alert(res.mensaje);
-            cargarDetalle(card);
+        // ----------------------------------------------------------- utilidades
+        function estrellasHtml(promedio) {
+            const llenas = Math.round(Number(promedio));
+            return llenas ? '⭐️'.repeat(llenas) : '<span class="votos">Sin calificaciones</span>';
         }
 
-        const reportar = e.target.closest('.reportar-com');
-        if (reportar && confirm('¿Reportar este comentario al administrador?')) {
-            const res = await api('comentarios.php', { accion: 'reportar', id: reportar.dataset.id });
-            alert(res.mensaje);
+        function llenarCategorias() {
+            const opciones = CATEGORIAS.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+            ['f-categoria-bartenders', 'f-categoria-tragos'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) sel.innerHTML = '<option value="">Todas</option>' + opciones;
+            });
+            const selMi = document.getElementById('mi-carta-categoria');
+            if (selMi) selMi.innerHTML = '<option value="">Sin categoría</option>' + opciones;
         }
 
-        const borrar = e.target.closest('.borrar-com');
-        if (borrar && confirm('¿Borrar tu comentario?')) {
-            const res = await api('comentarios.php', { accion: 'borrar', id: borrar.dataset.id });
-            if (!res.ok) alert(res.mensaje);
-            cargarDetalle(card);
+        async function cargarCategorias() {
+            const res = await api('categorias.php');
+            CATEGORIAS = res.ok ? res.categorias : [];
+            llenarCategorias();
         }
-    });
 
-    // ----------------------------------------------------------- CV
-    const btn = document.getElementById('agregar-cv-btn');
-    const form = document.getElementById('cv-form');
-    const cancelar = document.getElementById('cancelar-cv-btn');
-    btn.onclick = () => form.style.display = 'block';
-    cancelar.onclick = () => form.style.display = 'none';
-    form.onsubmit = async (e) => {
-        e.preventDefault();
-        const datos = new FormData(form);
-        datos.append('accion', 'cv');
-        const boton = form.querySelector('button[type=submit]');
-        boton.disabled = true;
-        const res = await api('bartenders.php', datos);
-        boton.disabled = false;
-        alert(res.mensaje);
-        if (res.ok) {
-            form.reset();
-            form.style.display = 'none';
-            mostrarEstadoCv('pendiente');
-        }
-    };
+        // ----------------------------------------------------------- bartenders
+        function tarjetaBartender(b) {
+            const foto = b.foto_url
+                ? `<img src="${esc(urlImagen(b.foto_url))}" alt="${esc(b.nombre)} ${esc(b.apellido)}" />`
+                : '<span style="font-size:2.5rem">🍸</span>';
+            const mi = Number(b.mi_calificacion) || 0;
+            const botonesEstrellas = [1, 2, 3, 4, 5].map(n =>
+                `<button class="star-btn" data-star="${n}">${n <= mi ? '★' : '☆'}</button>`).join('');
 
-    function mostrarEstadoCv(estado) {
-        const aviso = document.getElementById('estado-cv');
-        const textos = {
-            pendiente: '📄 Tu CV está pendiente de aprobación.',
-            aprobado: '✅ Ya sos bartender de Mix Fiesta.',
-            rechazado: '❌ Tu CV fue rechazado. Podés enviar uno nuevo.',
-        };
-        aviso.textContent = textos[estado];
-        aviso.style.display = '';
-        if (estado !== 'rechazado') btn.style.display = 'none';
-    }
-
-    // ----------------------------------------------------------- Mi carta (bartender)
-    async function cargarMiCarta() {
-        const ul = document.getElementById('mi-carta-lista');
-        const res = await api('carta.php?mia=1');
-        if (!res.ok) { ul.innerHTML = `<li>${esc(res.mensaje)}</li>`; return; }
-        ul.innerHTML = res.tragos.length
-            ? res.tragos.map(t => `<li>
-                <span>🍹 <strong>${esc(t.nombre)}</strong> — ${precio(t.precio)}
-                    ${t.visible == 1 ? '' : '<em class="comentario-meta">(oculto por el administrador)</em>'}</span>
-                <button class="btn-chico borrar-trago" data-id="${t.id}" style="margin-top:0">Borrar</button></li>`).join('')
-            : '<li class="comentario-meta">Todavía no agregaste tragos.</li>';
-    }
-
-    function activarMiCarta() {
-        const seccion = document.getElementById('mi-carta');
-        if (!seccion) return; // no es bartender (la sección se quitó)
-        cargarMiCarta();
-
-        document.getElementById('mi-carta-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const datos = new FormData(e.target);
-            datos.append('accion', 'crear');
-            const res = await api('carta.php', datos);
-            if (!res.ok) { alert(res.mensaje); return; }
-            e.target.reset();
-            cargarMiCarta();
-        });
-
-        seccion.addEventListener('click', async (e) => {
-            const b = e.target.closest('.borrar-trago');
-            if (!b || !confirm('¿Borrar este trago de tu carta?')) return;
-            const res = await api('carta.php', { accion: 'borrar', id: b.dataset.id });
-            if (!res.ok) alert(res.mensaje);
-            cargarMiCarta();
-        });
-    }
-
-    // ----------------------------------------------------------- Solicitudes (bartender)
-    const TIPOS_EVENTO = { cumple: 'Cumpleaños', aniversario: 'Aniversario', casamiento: 'Casamiento', empresa: 'Evento de empresa', otros: 'Otros' };
-
-    async function cargarSolicitudes() {
-        const caja = document.getElementById('lista-solicitudes');
-        const res = await api('solicitudes.php');
-        if (!res.ok) { caja.innerHTML = `<p class="comentario-meta">${esc(res.mensaje)}</p>`; return; }
-        if (!res.solicitudes.length) { caja.innerHTML = '<p class="comentario-meta">Todavía no te llegaron solicitudes.</p>'; return; }
-
-        caja.innerHTML = res.solicitudes.map(s => {
-            const cancelada = !['pendiente', 'confirmada'].includes(s.estado_reserva);
-            return `<div style="padding:.8rem 0;border-bottom:1px solid rgba(255,255,255,.08);${cancelada ? 'opacity:.5' : ''}">
-                <strong>${esc(TIPOS_EVENTO[s.tipo_evento] || s.tipo_evento)} · ${esc(s.fecha)} ${esc(s.hora.slice(0, 5))}</strong>
-                — ${esc(s.estado)}${cancelada ? ' (la reserva está ' + esc(s.estado_reserva) + ')' : ''}<br>
-                <span class="comentario-meta">📍 ${esc(s.direccion)} · 👥 ${esc(s.cantidad_personas)} personas · ${esc(s.horas)} h × ${precio(s.precio_hora)}</span><br>
-                ${s.tragos.length ? 'Tragos: ' + s.tragos.map(t => `${esc(t.cantidad)} × ${esc(t.nombre)}`).join(', ') + '<br>' : ''}
-                ${s.comentarios ? `<span class="comentario-meta">"${esc(s.comentarios)}"</span><br>` : ''}
-                <strong>Cobrás: ${precio(s.cobro)}</strong><br>
-                ${s.estado === 'aceptada'
-                    ? `<span class="comentario-meta">Cliente: ${esc(s.nombre_completo)} · ${esc(s.telefono)} · ${esc(s.email)}</span>`
-                    : `<span class="comentario-meta">Cliente: ${esc(s.nombre_completo)} (ves su contacto al aceptar)</span>`}
-                ${s.estado === 'pendiente' && !cancelada ? `<br>
-                    <button class="btn-chico responder" data-reserva="${s.reserva_id}" data-accion="aceptar">✅ Aceptar</button>
-                    <button class="btn-chico responder" data-reserva="${s.reserva_id}" data-accion="rechazar">❌ Rechazar</button>` : ''}
+            return `
+            <div class="bartender-card" data-id="${b.id}">
+                <div class="bartender-card-img">${foto}</div>
+                <div class="bartender-card-info">
+                    <h2>${esc(b.nombre)} ${esc(b.apellido)}</h2>
+                    <div class="bartender-stars">${estrellasHtml(b.promedio_estrellas)}
+                        ${b.cantidad_votos > 0 ? `<span class="votos">${esc(b.promedio_estrellas)} (${b.cantidad_votos} voto${b.cantidad_votos == 1 ? '' : 's'})</span>` : ''}
+                    </div>
+                    <p><strong>Edad:</strong> ${esc(b.edad)}</p>
+                    <p><strong>Experiencia:</strong> ${esc(b.experiencia_anios)} año${b.experiencia_anios == 1 ? '' : 's'}</p>
+                    <p><strong>Precio por hora:</strong> ${precio(b.precio_hora)}</p>
+                    ${b.es_mio ? '<p class="aviso">(Este sos vos)</p>' : `
+                    <button class="reservar-btn">Reservar Bartender</button>
+                    <div class="calificar-container">
+                        <span>Calificar:</span>
+                        <span class="rating-stars">${botonesEstrellas}</span>
+                    </div>`}
+                    <a class="btn-chico" href="carta.html?bartender=${b.id}">Ver carta completa</a>
+                    <button class="btn-chico ver-detalle">Ver carta (${b.cantidad_tragos}) y comentarios (${b.cantidad_comentarios})</button>
+                    <div class="detalle" style="display:none"></div>
+                </div>
             </div>`;
-        }).join('');
-    }
+        }
 
-    function activarSolicitudes() {
-        const seccion = document.getElementById('solicitudes');
-        if (!seccion) return;
-        cargarSolicitudes();
-        seccion.addEventListener('click', async (e) => {
-            const b = e.target.closest('.responder');
-            if (!b) return;
-            if (b.dataset.accion === 'rechazar' && !confirm('¿Rechazar esta solicitud?')) return;
-            const res = await api('solicitudes.php', { accion: b.dataset.accion, reserva_id: b.dataset.reserva });
-            alert(res.mensaje);
-            cargarSolicitudes();
+        async function cargarBartenders() {
+            const form = document.getElementById('filtro-bartenders');
+            const params = new URLSearchParams();
+            for (const [clave, valor] of new FormData(form)) {
+                if (String(valor).trim() !== '') params.append(clave, valor);
+            }
+
+            const res = await api('bartenders.php?' + params.toString());
+            if (!res.ok) {
+                tarjetas.innerHTML = `<p class="aviso">${esc(res.mensaje)}</p>`;
+                return;
+            }
+            document.getElementById('contador-bartenders').textContent =
+                `${res.total} bartender${res.total === 1 ? '' : 's'} encontrado${res.total === 1 ? '' : 's'}.`;
+            tarjetas.innerHTML = res.bartenders.length
+                ? res.bartenders.map(tarjetaBartender).join('')
+                : '<p class="aviso">No hay bartenders con esos filtros.</p>';
+        }
+
+        // ----------------------------------------------------------- tragos
+        function tarjetaTrago(t) {
+            const imagen = t.imagen_url
+                ? `<img src="${esc(urlImagen(t.imagen_url))}" alt="${esc(t.nombre)}">`
+                : '<span class="icono">🍹</span>';
+            const votos = Number(t.cantidad_votos) > 0
+                ? `⭐ ${esc(t.promedio_estrellas)} (${t.cantidad_votos})`
+                : 'Sin calificaciones';
+            return `<article class="trago-card">
+                <div class="trago-card-img">${imagen}</div>
+                <div class="trago-card-info">
+                    ${t.categoria ? `<span class="chip">${esc(t.categoria)}</span>` : ''}
+                    <h3>${esc(t.nombre)}</h3>
+                    <p class="comentario-meta">${esc(t.descripcion || 'Sin descripción.')}</p>
+                    <p class="trago-precio">${precio(t.precio)}</p>
+                    <p class="comentario-meta">Por <strong>${esc(t.bartender_nombre)} ${esc(t.bartender_apellido)}</strong> · ${votos}</p>
+                    <div class="trago-acciones">
+                        <a class="btn-chico" href="carta.html?bartender=${t.bartender_id}">Ver carta</a>
+                        <a class="btn-chico" href="reservas.html?bartender=${t.bartender_id}">Pedir en mi evento</a>
+                    </div>
+                </div>
+            </article>`;
+        }
+
+        async function cargarTragos() {
+            const form = document.getElementById('filtro-tragos');
+            const params = new URLSearchParams();
+            for (const [clave, valor] of new FormData(form)) {
+                if (String(valor).trim() !== '') params.append(clave, valor);
+            }
+
+            const res = await api('tragos.php?' + params.toString());
+            if (!res.ok) {
+                resultadosTragos.innerHTML = `<p class="aviso">${esc(res.mensaje)}</p>`;
+                return;
+            }
+            document.getElementById('contador-tragos').textContent =
+                `${res.total} trago${res.total === 1 ? '' : 's'} encontrado${res.total === 1 ? '' : 's'}.`;
+            resultadosTragos.innerHTML = res.tragos.length
+                ? res.tragos.map(tarjetaTrago).join('')
+                : '<p class="aviso">No hay tragos con esos filtros. Probá con otra categoría o precio.</p>';
+        }
+
+        // ----------------------------------------------------------- carta + comentarios
+        async function cargarDetalle(card) {
+            const id = card.dataset.id;
+            const caja = card.querySelector('.detalle');
+            const [carta, coms] = await Promise.all([
+                api('carta.php?bartender_id=' + id),
+                api('comentarios.php?bartender_id=' + id),
+            ]);
+
+            const tragos = carta.ok && carta.tragos.length
+                ? carta.tragos.map(t => `<li>🍹 <strong>${esc(t.nombre)}</strong> — ${precio(t.precio)}
+                    ${t.descripcion ? `<br><span class="comentario-meta">${esc(t.descripcion)}</span>` : ''}</li>`).join('')
+                : '<li class="comentario-meta">Todavía no cargó su carta.</li>';
+
+            const comentarios = coms.ok && coms.comentarios.length
+                ? coms.comentarios.map(c => `<li>
+                    <span class="comentario-meta">${esc(c.username)} · ${esc(c.creado_en.slice(0, 10))}</span><br>
+                    ${esc(c.texto)}
+                    ${c.es_mio
+                        ? `<button class="link-mini borrar-com" data-id="${c.id}">borrar</button>`
+                        : `<button class="link-mini reportar-com" data-id="${c.id}">reportar</button>`}
+                  </li>`).join('')
+                : '<li class="comentario-meta">Sin comentarios todavía.</li>';
+
+            caja.innerHTML = `
+                <h3>Carta de tragos</h3><ul>${tragos}</ul>
+                <a class="link-mini" href="carta.html?bartender=${id}">Ver carta completa con fotos →</a>
+                <h3>Comentarios</h3><ul>${comentarios}</ul>
+                <textarea maxlength="500" placeholder="Dejá tu comentario..."></textarea>
+                <button class="btn-chico enviar-com">Comentar</button>`;
+        }
+
+        // ----------------------------------------------------------- clicks en tarjetas
+        tarjetas.addEventListener('click', async (e) => {
+            const card = e.target.closest('.bartender-card');
+            if (!card) return;
+            const id = card.dataset.id;
+
+            if (e.target.closest('.reservar-btn')) {
+                window.location.href = 'reservas.html?bartender=' + encodeURIComponent(id);
+                return;
+            }
+
+            const estrella = e.target.closest('.star-btn');
+            if (estrella) {
+                const n = Number(estrella.dataset.star);
+                const res = await api('bartenders.php', { accion: 'calificar', bartender_id: id, estrellas: n });
+                alert(res.mensaje);
+                if (res.ok) cargarBartenders();
+                return;
+            }
+
+            if (e.target.closest('.ver-detalle')) {
+                const caja = card.querySelector('.detalle');
+                const abrir = caja.style.display === 'none';
+                caja.style.display = abrir ? '' : 'none';
+                if (abrir) cargarDetalle(card);
+                return;
+            }
+
+            if (e.target.closest('.enviar-com')) {
+                const texto = card.querySelector('.detalle textarea').value.trim();
+                if (!texto) return;
+                const res = await api('comentarios.php', { accion: 'crear', bartender_id: id, texto });
+                if (!res.ok) alert(res.mensaje);
+                cargarDetalle(card);
+                return;
+            }
+
+            const reportar = e.target.closest('.reportar-com');
+            if (reportar && confirm('¿Reportar este comentario al administrador?')) {
+                const res = await api('comentarios.php', { accion: 'reportar', id: reportar.dataset.id });
+                alert(res.mensaje);
+                return;
+            }
+
+            const borrar = e.target.closest('.borrar-com');
+            if (borrar && confirm('¿Borrar tu comentario?')) {
+                const res = await api('comentarios.php', { accion: 'borrar', id: borrar.dataset.id });
+                if (!res.ok) alert(res.mensaje);
+                cargarDetalle(card);
+            }
         });
-    }
 
-    // ----------------------------------------------------------- inicio
-    protegerPagina().then(usuario => {
-        if (!usuario) return;
-        cargarBartenders();
-        if (MI_BARTENDER) mostrarEstadoCv(MI_BARTENDER.estado);
-        activarMiCarta();
-        activarSolicitudes();
-    });
-</script>
+        // ----------------------------------------------------------- filtros
+        const formBartenders = document.getElementById('filtro-bartenders');
+        formBartenders.addEventListener('submit', e => { e.preventDefault(); cargarBartenders(); });
+        formBartenders.addEventListener('change', e => {
+            if (e.target.name !== 'q') cargarBartenders();
+        });
+        formBartenders.elements.q.addEventListener('input', debounce(cargarBartenders, 350));
+        document.getElementById('limpiar-bartenders').addEventListener('click', () => {
+            formBartenders.reset();
+            cargarBartenders();
+        });
+
+        const formTragos = document.getElementById('filtro-tragos');
+        formTragos.addEventListener('submit', e => { e.preventDefault(); cargarTragos(); });
+        formTragos.addEventListener('change', e => {
+            if (e.target.name !== 'q') cargarTragos();
+        });
+        formTragos.elements.q.addEventListener('input', debounce(cargarTragos, 350));
+        document.getElementById('limpiar-tragos').addEventListener('click', () => {
+            formTragos.reset();
+            cargarTragos();
+        });
+
+        // ----------------------------------------------------------- CV
+        const btnCv = document.getElementById('agregar-cv-btn');
+        const formCv = document.getElementById('cv-form');
+        const cancelarCv = document.getElementById('cancelar-cv-btn');
+        btnCv.onclick = () => formCv.style.display = 'block';
+        cancelarCv.onclick = () => formCv.style.display = 'none';
+        formCv.onsubmit = async (e) => {
+            e.preventDefault();
+            const datos = new FormData(formCv);
+            datos.append('accion', 'cv');
+            const boton = formCv.querySelector('button[type=submit]');
+            boton.disabled = true;
+            const res = await api('bartenders.php', datos);
+            boton.disabled = false;
+            alert(res.mensaje);
+            if (res.ok) {
+                formCv.reset();
+                formCv.style.display = 'none';
+                mostrarEstadoCv('pendiente');
+            }
+        };
+
+        function mostrarEstadoCv(estado) {
+            const aviso = document.getElementById('estado-cv');
+            const textos = {
+                pendiente: '📄 Tu CV está pendiente de aprobación.',
+                aprobado: '✅ Ya sos bartender de Mix Fiesta.',
+                rechazado: '❌ Tu CV fue rechazado. Podés enviar uno nuevo.',
+            };
+            aviso.textContent = textos[estado];
+            aviso.style.display = '';
+            if (estado !== 'rechazado') btnCv.style.display = 'none';
+        }
+
+        // ----------------------------------------------------------- Mi carta (bartender)
+        function limpiarFormCarta() {
+            const f = document.getElementById('mi-carta-form');
+            f.reset();
+            f.elements.id.value = '';
+            document.getElementById('btn-guardar-trago').textContent = 'Agregar trago';
+            document.getElementById('btn-cancelar-trago').hidden = true;
+            document.getElementById('quitar-imagen-label').hidden = true;
+            document.getElementById('imagen-actual').innerHTML = '';
+            document.getElementById('file-picker-name').textContent = 'Sin imagen';
+        }
+
+        function editarTrago(id) {
+            const t = MIS_TRAGOS[id];
+            if (!t) return;
+            const f = document.getElementById('mi-carta-form');
+            f.elements.id.value = t.id;
+            f.elements.nombre.value = t.nombre;
+            f.elements.descripcion.value = t.descripcion || '';
+            f.elements.precio.value = t.precio;
+            f.elements.categoria_id.value = t.categoria_id || '';
+            f.elements.imagen.value = '';
+            document.getElementById('file-picker-name').textContent = 'Sin imagen';
+            f.elements.quitar_imagen.checked = false;
+            document.getElementById('btn-guardar-trago').textContent = 'Guardar cambios';
+            document.getElementById('btn-cancelar-trago').hidden = false;
+            document.getElementById('quitar-imagen-label').hidden = false;
+            document.getElementById('imagen-actual').innerHTML = t.imagen_url
+                ? `Imagen actual: <a href="${esc(urlImagen(t.imagen_url))}" target="_blank" style="color:#c4b5fd">ver</a>`
+                : 'Sin imagen cargada.';
+            f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function cargarMiCarta() {
+            const ul = document.getElementById('mi-carta-lista');
+            const res = await api('carta.php?mia=1');
+            if (!res.ok) { ul.innerHTML = `<li class="comentario-meta">${esc(res.mensaje)}</li>`; return; }
+            MIS_TRAGOS = Object.fromEntries(res.tragos.map(t => [t.id, t]));
+            ul.innerHTML = res.tragos.length
+                ? res.tragos.map(t => `<li class="carta-item" data-id="${t.id}">
+                    <div class="carta-item-img">${t.imagen_url
+                        ? `<img src="${esc(urlImagen(t.imagen_url))}" alt="${esc(t.nombre)}">`
+                        : '🍹'}</div>
+                    <div class="carta-item-info">
+                        <strong>${esc(t.nombre)}</strong>
+                        ${t.visible == 1 ? '' : '<span class="chip oculto">Oculto</span>'}
+                        <div class="comentario-meta">${esc(t.categoria || 'Sin categoría')} · ${precio(t.precio)}</div>
+                        ${t.descripcion ? `<div class="comentario-meta">${esc(t.descripcion)}</div>` : ''}
+                    </div>
+                    <div class="carta-item-acciones">
+                        <button class="btn-chico editar-trago" data-id="${t.id}" style="margin-top:0">Editar</button>
+                        <button class="btn-chico visibilidad-trago" data-id="${t.id}" data-visible="${t.visible == 1 ? 0 : 1}" style="margin-top:0">${t.visible == 1 ? 'Ocultar' : 'Mostrar'}</button>
+                        <button class="btn-chico borrar-trago" data-id="${t.id}" style="margin-top:0">Borrar</button>
+                    </div>
+                </li>`).join('')
+                : '<li class="comentario-meta">Todavía no agregaste tragos. Usá el formulario de arriba.</li>';
+        }
+
+        function activarMiCarta() {
+            const seccion = document.getElementById('mi-carta');
+            if (!seccion) return; // no es bartender (la sección se quitó)
+            cargarMiCarta();
+
+            document.querySelector('#mi-carta-form input[name=imagen]').addEventListener('change', e => {
+                document.getElementById('file-picker-name').textContent = e.target.files[0]?.name || 'Sin imagen';
+            });
+
+            document.getElementById('mi-carta-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const datos = new FormData(e.target);
+                datos.append('accion', datos.get('id') ? 'editar' : 'crear');
+                const boton = document.getElementById('btn-guardar-trago');
+                boton.disabled = true;
+                const res = await api('carta.php', datos);
+                boton.disabled = false;
+                if (!res.ok) { alert(res.mensaje); return; }
+                alert(res.mensaje);
+                limpiarFormCarta();
+                cargarMiCarta();
+                cargarTragos();
+            });
+
+            document.getElementById('btn-cancelar-trago').addEventListener('click', limpiarFormCarta);
+
+            seccion.addEventListener('click', async (e) => {
+                const editar = e.target.closest('.editar-trago');
+                if (editar) { editarTrago(editar.dataset.id); return; }
+
+                const visibilidad = e.target.closest('.visibilidad-trago');
+                if (visibilidad) {
+                    const res = await api('carta.php', {
+                        accion: 'visible',
+                        id: visibilidad.dataset.id,
+                        visible: visibilidad.dataset.visible,
+                    });
+                    if (!res.ok) alert(res.mensaje);
+                    cargarMiCarta();
+                    cargarTragos();
+                    return;
+                }
+
+                const borrar = e.target.closest('.borrar-trago');
+                if (borrar && confirm('¿Borrar este trago de tu carta?')) {
+                    const res = await api('carta.php', { accion: 'borrar', id: borrar.dataset.id });
+                    if (!res.ok) alert(res.mensaje);
+                    cargarMiCarta();
+                    cargarTragos();
+                }
+            });
+        }
+
+        // ----------------------------------------------------------- Solicitudes (bartender)
+        const TIPOS_EVENTO = { cumple: 'Cumpleaños', aniversario: 'Aniversario', casamiento: 'Casamiento', empresa: 'Evento de empresa', otros: 'Otros' };
+
+        async function cargarSolicitudes() {
+            const caja = document.getElementById('lista-solicitudes');
+            const res = await api('solicitudes.php');
+            if (!res.ok) { caja.innerHTML = `<p class="comentario-meta">${esc(res.mensaje)}</p>`; return; }
+            if (!res.solicitudes.length) { caja.innerHTML = '<p class="comentario-meta">Todavía no te llegaron solicitudes.</p>'; return; }
+
+            caja.innerHTML = res.solicitudes.map(s => {
+                const cancelada = !['pendiente', 'confirmada'].includes(s.estado_reserva);
+                return `<div style="padding:.8rem 0;border-bottom:1px solid rgba(255,255,255,.08);${cancelada ? 'opacity:.5' : ''}">
+                    <strong>${esc(TIPOS_EVENTO[s.tipo_evento] || s.tipo_evento)} · ${esc(s.fecha)} ${esc(s.hora.slice(0, 5))}</strong>
+                    — ${esc(s.estado)}${cancelada ? ' (la reserva está ' + esc(s.estado_reserva) + ')' : ''}<br>
+                    <span class="comentario-meta">📍 ${esc(s.direccion)} · 👥 ${esc(s.cantidad_personas)} personas · ${esc(s.horas)} h × ${precio(s.precio_hora)}</span><br>
+                    ${s.tragos.length ? 'Tragos: ' + s.tragos.map(t => `${esc(t.cantidad)} × ${esc(t.nombre)}`).join(', ') + '<br>' : ''}
+                    ${s.comentarios ? `<span class="comentario-meta">"${esc(s.comentarios)}"</span><br>` : ''}
+                    <strong>Cobrás: ${precio(s.cobro)}</strong><br>
+                    ${s.estado === 'aceptada'
+                        ? `<span class="comentario-meta">Cliente: ${esc(s.nombre_completo)} · ${esc(s.telefono)} · ${esc(s.email)}</span>`
+                        : `<span class="comentario-meta">Cliente: ${esc(s.nombre_completo)} (ves su contacto al aceptar)</span>`}
+                    ${s.estado === 'pendiente' && !cancelada ? `<br>
+                        <button class="btn-chico responder" data-reserva="${s.reserva_id}" data-accion="aceptar">✅ Aceptar</button>
+                        <button class="btn-chico responder" data-reserva="${s.reserva_id}" data-accion="rechazar">❌ Rechazar</button>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function activarSolicitudes() {
+            const seccion = document.getElementById('solicitudes');
+            if (!seccion) return;
+            cargarSolicitudes();
+            seccion.addEventListener('click', async (e) => {
+                const b = e.target.closest('.responder');
+                if (!b) return;
+                if (b.dataset.accion === 'rechazar' && !confirm('¿Rechazar esta solicitud?')) return;
+                const res = await api('solicitudes.php', { accion: b.dataset.accion, reserva_id: b.dataset.reserva });
+                alert(res.mensaje);
+                cargarSolicitudes();
+            });
+        }
+
+        // ----------------------------------------------------------- inicio
+        protegerPagina().then(async usuario => {
+            if (!usuario) return;
+            await cargarCategorias();
+            cargarBartenders();
+            cargarTragos();
+            if (MI_BARTENDER) mostrarEstadoCv(MI_BARTENDER.estado);
+            activarMiCarta();
+            activarSolicitudes();
+        });
+    </script>
 </body>
 </html>

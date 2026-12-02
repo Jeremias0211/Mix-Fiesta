@@ -10,6 +10,7 @@
 //  La moderación (ocultar/borrar cualquiera) está en php/admin/moderacion.php
 // =====================================================================
 require __DIR__ . '/auth.php';
+require __DIR__ . '/validaciones.php';
 requerirMetodo('GET', 'POST');
 $usuario = requerirLogin();
 
@@ -72,6 +73,20 @@ if (mb_strlen($textoCom) < 2) {
     responder(false, 'Escribí un comentario.', [], 400);
 }
 
+$error = validarTextoSeguro($pdo, $textoCom, 'comentario');
+if ($error !== null) {
+    responder(false, $error, [], 400);
+}
+
+// Límite simple anti-spam: no más de 5 comentarios por minuto por usuario.
+$stmt = $pdo->prepare(
+    'SELECT COUNT(*) FROM comentarios WHERE usuario_id = ? AND creado_en > NOW() - INTERVAL 1 MINUTE'
+);
+$stmt->execute([$usuario['id']]);
+if ((int) $stmt->fetchColumn() >= 5) {
+    responder(false, 'Estás comentando muy rápido. Esperá un minuto y probá de nuevo.', [], 429);
+}
+
 if ($bartenderId !== null) {
     $stmt = $pdo->prepare("SELECT 1 FROM bartenders WHERE id = ? AND estado = 'aprobado'");
     $stmt->execute([$bartenderId]);
@@ -82,8 +97,6 @@ if ($bartenderId !== null) {
 if (!$stmt->fetch()) {
     responder(false, 'No existe lo que querés comentar.', [], 404);
 }
-
-// (Acá Juan puede sumar el filtro de palabras_prohibidas antes de guardar)
 
 $stmt = $pdo->prepare(
     'INSERT INTO comentarios (usuario_id, bartender_id, pack_id, texto) VALUES (?, ?, ?, ?)'

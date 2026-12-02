@@ -11,6 +11,7 @@
 //  La reserva de un bartender se hace en php/reservas.php (bartenders[]=ID)
 // =====================================================================
 require __DIR__ . '/auth.php';
+require __DIR__ . '/validaciones.php';
 requerirMetodo('GET', 'POST');
 $usuario = requerirLogin();
 
@@ -29,19 +30,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $where  = ['1 = 1'];
     $params = [$usuario['id'], $usuario['id']]; // para es_mio y mi_calificacion
 
-    if (($exp = entero('experiencia_min')) !== null) {
-        $where[]  = 'v.experiencia_anios >= ?';
-        $params[] = $exp;
+    // Ficha individual (vista pública de la carta)
+    $id = entero('id');
+    if ($id !== null) {
+        if ($id < 1) {
+            responder(false, 'Bartender inválido.', [], 400);
+        }
+        $where[]  = 'v.id = ?';
+        $params[] = $id;
     }
-    if (($precio = decimal('precio_max')) !== null) {
+
+    // Búsqueda por nombre o apellido
+    $buscar = texto('q', 100);
+    if ($buscar !== '') {
+        $where[] = '(v.nombre LIKE ? OR v.apellido LIKE ? OR CONCAT(v.nombre, " ", v.apellido) LIKE ?)';
+        array_push($params, "%$buscar%", "%$buscar%", "%$buscar%");
+    }
+
+    // Experiencia
+    $expMin = entero('experiencia_min');
+    if ($expMin !== null) {
+        if ($expMin < 0 || $expMin > 99) {
+            responder(false, 'La experiencia mínima no es válida.', [], 400);
+        }
+        $where[]  = 'v.experiencia_anios >= ?';
+        $params[] = $expMin;
+    }
+    $expMax = entero('experiencia_max');
+    if ($expMax !== null) {
+        if ($expMax < 0 || $expMax > 99) {
+            responder(false, 'La experiencia máxima no es válida.', [], 400);
+        }
+        $where[]  = 'v.experiencia_anios <= ?';
+        $params[] = $expMax;
+    }
+
+    // Precio por hora
+    $precioMin = decimal('precio_min');
+    if ($precioMin !== null) {
+        if ($precioMin < 0 || $precioMin > 1000000) {
+            responder(false, 'El precio mínimo no es válido.', [], 400);
+        }
+        $where[]  = 'v.precio_hora >= ?';
+        $params[] = $precioMin;
+    }
+    $precioMax = decimal('precio_max');
+    if ($precioMax !== null) {
+        if ($precioMax < 0 || $precioMax > 1000000) {
+            responder(false, 'El precio máximo no es válido.', [], 400);
+        }
         $where[]  = 'v.precio_hora <= ?';
-        $params[] = $precio;
+        $params[] = $precioMax;
+    }
+    if ($precioMin !== null && $precioMax !== null && $precioMin > $precioMax) {
+        responder(false, 'El precio mínimo no puede ser mayor al máximo.', [], 400);
+    }
+
+    // Bartenders que tengan al menos un trago visible de esa categoría
+    $categoriaId = entero('categoria_id');
+    if ($categoriaId !== null) {
+        if ($categoriaId < 1) {
+            responder(false, 'Categoría inválida.', [], 400);
+        }
+        $stmt = $pdo->prepare('SELECT 1 FROM categorias WHERE id = ?');
+        $stmt->execute([$categoriaId]);
+        if (!$stmt->fetch()) {
+            responder(false, 'Esa categoría no existe.', [], 400);
+        }
+        $where[]  = 'EXISTS (SELECT 1 FROM carta_tragos ct
+                               WHERE ct.bartender_id = v.id AND ct.visible = 1 AND ct.categoria_id = ?)';
+        $params[] = $categoriaId;
+    }
+
+    if (entero('con_carta') === 1) {
+        $where[] = 'EXISTS (SELECT 1 FROM carta_tragos ct WHERE ct.bartender_id = v.id AND ct.visible = 1)';
     }
 
     $ordenes = [
-        'estrellas'   => 'v.promedio_estrellas DESC, v.cantidad_votos DESC',
-        'precio'      => 'v.precio_hora ASC',
-        'experiencia' => 'v.experiencia_anios DESC',
+        'estrellas'       => 'v.promedio_estrellas DESC, v.cantidad_votos DESC',
+        'precio'          => 'v.precio_hora ASC',
+        'precio_desc'     => 'v.precio_hora DESC',
+        'experiencia'     => 'v.experiencia_anios DESC',
+        'experiencia_asc' => 'v.experiencia_anios ASC',
+        'nombre'          => 'v.nombre ASC, v.apellido ASC',
     ];
     $orderBy = $ordenes[texto('orden', 20)] ?? $ordenes['estrellas'];
 
@@ -65,7 +136,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         return $b;
     }, $stmt->fetchAll());
 
-    responder(true, 'Bartenders encontrados.', ['bartenders' => $bartenders]);
+    if ($id !== null && !$bartenders) {
+        responder(false, 'Ese bartender no existe o no está aprobado.', [], 404);
+    }
+
+    $extra = ['bartenders' => $bartenders, 'total' => count($bartenders)];
+    if ($id !== null) {
+        $extra['bartender'] = $bartenders[0];
+    }
+
+    responder(true, 'Bartenders encontrados.', $extra);
 }
 
 $accion = texto('accion', 20);
@@ -120,6 +200,14 @@ $precio      = decimal('precio');
 
 if ($nombre === '' || $apellido === '' || $edad === null || $dni === '' || $experiencia === null || $precio === null) {
     responder(false, 'Completá todos los campos.', [], 400);
+}
+$error = validarNombrePersona($pdo, $nombre, 'nombre');
+if ($error !== null) {
+    responder(false, $error, [], 400);
+}
+$error = validarNombrePersona($pdo, $apellido, 'apellido');
+if ($error !== null) {
+    responder(false, $error, [], 400);
 }
 if ($edad < 18 || $edad > 99) {
     responder(false, 'Tenés que ser mayor de 18 años.', [], 400);

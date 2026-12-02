@@ -33,7 +33,7 @@
         <div class="navbar-container">
 
             <div class="navbar-logo">
-                <h2>🍹 </h2>
+                <h2>🍹 Mix Fiesta</h2>
             </div>
 
             <ul class="navbar-menu">
@@ -221,6 +221,9 @@
                 const res = await api('carta.php?bartender_id=' + encodeURIComponent(id));
                 CARTAS[id] = res.ok ? res.tragos : [];
                 panel.innerHTML = `
+                    <p class="chico" style="margin-bottom:8px;">
+                        <a href="carta.html?bartender=${id}" target="_blank" style="color:#c4b5fd;">Ver carta completa con fotos →</a>
+                    </p>
                     <div class="fila"><span>Horas de servicio</span>
                         <input class="cant" type="number" name="horas[${id}]" min="1" max="24" step="0.5" value="4"></div>
                     ${CARTAS[id].length
